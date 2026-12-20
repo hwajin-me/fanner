@@ -159,7 +159,9 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
             storeBase(local)
             finish(.synced(Date()))
         case .apply:
-            guard let remote else { return }
+            // Not reached: without a remote document the action is upload. Finishing keeps
+            // later passes from waiting on this one.
+            guard let remote else { finish(.synced(Date())); return }
             remote.snapshot.apply(to: defaults)
             didApplySettings()
             // Loading can repair values; that is not a change by the user.

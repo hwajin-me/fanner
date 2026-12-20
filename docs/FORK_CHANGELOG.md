@@ -12,6 +12,11 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.4.1
+
+- 32 texts, among them Wi-Fi and location conditions, unavailable sensor data and shared login preferences, are now translated into German, French, Spanish and Simplified Chinese. They appeared in English before.
+
+
 ## 2.4.0
 
 - New in Settings: **Automatic fan speed during sleep**, on by default. Before the Mac sleeps, Fanner returns the fans to macOS. Profiles and manual speeds resume on wake, and nothing takes the fans back during a dark wake.
