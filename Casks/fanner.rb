@@ -1,7 +1,7 @@
 cask "fanner" do
-  version "2.4.1"
+  version "2.4.2"
   # Version and checksum are updated by the release workflow.
-  sha256 "34401b038339e01bdd3ca4a50b3bf4e79ace4d5beae8e20f195ff5f9dd26d1c9"
+  sha256 "03cb511906b5d59dbd3bd9225aca7d327304712c37b928a80efa470eed935942"
 
   url "https://github.com/hwajin-me/fanner/releases/download/v#{version}/Fanner.dmg"
   name "Fanner"
