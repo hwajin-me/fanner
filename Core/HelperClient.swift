@@ -3,8 +3,19 @@ import Darwin
 import Foundation
 import Security
 
+/// Fan commands of the privileged helper. Completions run on the main queue. Tests use a
+/// recording stand-in, so that they never change a real fan.
+protocol FanHelper: AnyObject {
+    func set(fan: Int, mode: Int, speed: Int?, completion: @escaping (Bool) -> Void)
+    func reset(completion: @escaping (Bool) -> Void)
+    /// Blocks; it must not wait for the main queue.
+    func resetAllSync(timeout: TimeInterval) -> Bool
+    func waitUntilIdle(timeout: TimeInterval) -> Bool
+    func cancelPending()
+}
+
 /// Serializes helper writes so an older command cannot finish after a newer reset.
-final class HelperClient: @unchecked Sendable {
+final class HelperClient: FanHelper, @unchecked Sendable {
     /// The helper inside the app. macOS protects installed apps from changes, even by
     /// root, so it cannot get its privileges there and is copied to `path`.
     static var bundledPath: String { Bundle.main.bundlePath + "/Contents/MacOS/smc-helper" }

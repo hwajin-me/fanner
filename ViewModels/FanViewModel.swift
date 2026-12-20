@@ -208,7 +208,9 @@ class FanViewModel: ObservableObject {
     private var isStatusUpdateInProgress = false
     private var readingGeneration = 0
     
-    private let helper = HelperClient()
+    private let helper: FanHelper
+    /// Runs on `smcQueue`.
+    private let readStatus: () -> SystemStatusJSON?
     var isProfileControlRunning: Bool { isRulesEngineEnabled && isAuthorized }
     private var isAuthorizing = false
     private var screensSleeping = false
@@ -292,7 +294,11 @@ class FanViewModel: ObservableObject {
         if isRulesEngineEnabled || isFirstReading, fans.contains(where: \.isManual) { wasRuleApplied = true }
     }
 
-    init() {
+    /// Tests pass a stand-in helper and readings, and start no timer.
+    init(helper: FanHelper = HelperClient(), readStatus: (() -> SystemStatusJSON?)? = nil, startsPolling: Bool = true) {
+        self.helper = helper
+        let smc = SMC.shared
+        self.readStatus = readStatus ?? { SystemStatusReader.read(from: smc, allowSensorOnly: true) }
         contextMonitor.changed = { [weak self] in self?.updateActiveProfile() }
         checkAuthorization()
         loadProfiles()
@@ -344,7 +350,7 @@ class FanViewModel: ObservableObject {
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
         ) { [weak self] _ in self?.terminate() }
-        startPolling()
+        if startsPolling { startPolling() }
     }
     
     private func setScreensSleeping(_ asleep: Bool) {
@@ -521,8 +527,8 @@ class FanViewModel: ObservableObject {
 
         // Sensors are read in this process. Starting the helper for every reading cost
         // far more energy than the reading itself; it is needed only to change speeds.
-        smcQueue.async { [weak self, smc] in
-            let status = SystemStatusReader.read(from: smc, allowSensorOnly: true)
+        smcQueue.async { [weak self, readStatus] in
+            let status = readStatus()
             var conditions = self?.currentPowerConditions() ?? PowerConditions.current()
             DispatchQueue.main.async {
                 guard let self else { return }

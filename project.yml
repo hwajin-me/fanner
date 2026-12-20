@@ -82,7 +82,8 @@ targets:
   FannerTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [Tests, Models/FanSpeedRequest.swift, Models/FanModeFeedback.swift, Core/SystemStatus.swift, Core/SMC.swift]
+    # The view model and everything below the interface, to test it without a host app.
+    sources: [Tests, Core, Models, ViewModels]
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: us.myong.FannerTests
       GENERATE_INFOPLIST_FILE: YES
