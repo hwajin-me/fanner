@@ -22,7 +22,7 @@ final class HelperClient: FanHelper, @unchecked Sendable {
 
     /// Raise the number at the end when `Helper` or `Core/SMC.swift` changes how fans are
     /// controlled. The app then asks for authorization again; other updates keep it.
-    static let path = "\(directory)/\(name).5"
+    static let path = "\(directory)/\(name).6"
     private static let directory = "/Library/PrivilegedHelperTools"
     private static let name = "us.myong.Fanner.smc-helper"
 
@@ -55,8 +55,10 @@ final class HelperClient: FanHelper, @unchecked Sendable {
             "test \"$(/usr/bin/shasum -a 256 < \"$new\" | /usr/bin/cut -c1-64)\" = \(digest)",
             "/usr/sbin/chown root:wheel \"$new\"",
             "/bin/chmod 4755 \"$new\"",
-            // Includes helpers of other versions, which must not keep their privileges.
-            "/bin/rm -f \(directory)/\(name).[0-9]*",
+            // Includes helpers of other versions, which must not keep their privileges. The
+            // mode belongs to the file, not the name, so this also covers hard links to it
+            // that someone made elsewhere; removing the name alone would not.
+            "for old in \(directory)/\(name).[0-9]*; do if [ -f \"$old\" ]; then /bin/chmod 0755 \"$old\"; /bin/rm -f \"$old\"; fi; done",
             "/bin/mv -f \"$new\" \(path)"
         ].joined(separator: "; ")
     }

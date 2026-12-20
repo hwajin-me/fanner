@@ -105,8 +105,8 @@ func setFan(fanId: Int, mode: Int, speed: Int?) {
 // MARK: - Watchdog
 
 private let watchdogLog = Logger(subsystem: "us.myong.Fanner", category: "watchdog")
-/// Only root can create files in /var/run, so no one else can hold this lock.
-private let watchdogLockPath = "/var/run/us.myong.Fanner.watchdog.lock"
+/// /var/db is writable by root alone, so no one else can create or hold this lock.
+private let watchdogLockPath = "/var/db/us.myong.Fanner.watchdog.lock"
 
 /// The descriptor that holds the lock, or nil when another watchdog holds it.
 private func lockWatchdog() -> Int32? {
@@ -140,6 +140,9 @@ func startWatchdogIfNeeded() {
     let arguments = [strdup(path), strdup("watchdog")]
     defer { arguments.forEach { free($0) } }
     let environment: [UnsafeMutablePointer<CChar>?] = [nil]
+    // Fully root first, so that the user who ran this cannot stop the watchdog with a
+    // signal before it gets there itself. This process ends right after.
+    guard setgroups(0, nil) == 0, setgid(0) == 0, setuid(0) == 0 else { return }
     var pid = pid_t()
     let result = posix_spawn(&pid, path, &actions, &attributes, arguments + [nil], environment)
     if result != 0 { watchdogLog.error("The watchdog could not start: \(result, privacy: .public)") }
@@ -147,7 +150,8 @@ func startWatchdogIfNeeded() {
 
 func runWatchdog() -> Never {
     // Fully root, so that the user who started it cannot stop it with a signal.
-    guard geteuid() == 0, setgid(0) == 0, setuid(0) == 0, let descriptor = lockWatchdog() else { exit(0) }
+    guard geteuid() == 0, setgroups(0, nil) == 0, setgid(0) == 0, setuid(0) == 0,
+          let descriptor = lockWatchdog() else { exit(0) }
     signal(SIGHUP, SIG_IGN)
     watchdogLog.notice("Watching manual fans")
     let smc = SMC.shared
@@ -167,11 +171,25 @@ func runWatchdog() -> Never {
             close(descriptor)
             exit(0)
         }
-        Thread.sleep(forTimeInterval: HelperWatchdog.interval)
+        Thread.sleep(forTimeInterval: watchdog.interval)
     }
 }
 
+/// The caller's environment must not reach Foundation running as root. The kernel and
+/// dyld already ignore DYLD_ variables for a setuid program; this covers the rest.
+private func clearEnvironmentIfPrivileged() {
+    guard geteuid() == 0, getuid() != 0 else { return }
+    while let entry = environ.pointee {
+        let text = String(cString: entry)
+        let name = text.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? text
+        // A name that cannot be removed would repeat forever.
+        guard !name.isEmpty, unsetenv(name) == 0 else { break }
+    }
+    setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin", 1)
+}
+
 func main() {
+    clearEnvironmentIfPrivileged()
     let args = CommandLine.arguments
     guard args.count > 1 else {
         printHelp()

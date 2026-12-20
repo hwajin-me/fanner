@@ -42,20 +42,26 @@ struct SystemStatusJSON: Codable {
 struct HelperWatchdog {
     static let releaseTemperature = 97.0
     static let requiredHotReadings = 3
-    /// About a minute without readings, after which there is nothing to judge.
-    static let maximumFailedReadings = 30
     static let interval: TimeInterval = 2
+    /// Readings can fail for a while, for example after wake. The watchdog keeps trying,
+    /// less often, since a fan may still be manual.
+    static let maximumInterval: TimeInterval = 30
 
     enum Action: Equatable { case keepWatching, release, stop }
 
     private(set) var hotReadings = 0
     private(set) var failedReadings = 0
 
+    /// Doubles after every five failed readings in a row, up to `maximumInterval`.
+    var interval: TimeInterval {
+        min(Self.interval * pow(2, Double(min(failedReadings / 5, 8))), Self.maximumInterval)
+    }
+
     mutating func evaluate(_ status: SystemStatusJSON?) -> Action {
         guard let status, !status.fans.isEmpty else {
             hotReadings = 0
             failedReadings += 1
-            return failedReadings >= Self.maximumFailedReadings ? .stop : .keepWatching
+            return .keepWatching
         }
         failedReadings = 0
         let manual = status.fans.filter(\.isManual)

@@ -46,8 +46,10 @@ watchdog = HelperWatchdog()
 let noSensors = status([fan(mode: 1, target: 1500)], cpu: .nan)
 check((0..<5).allSatisfy { _ in watchdog.evaluate(noSensors) == .keepWatching }, "no valid temperature is no reason to act")
 watchdog = HelperWatchdog()
-check((1..<HelperWatchdog.maximumFailedReadings).allSatisfy { _ in watchdog.evaluate(nil) == .keepWatching }
-      && watchdog.evaluate(nil) == .stop, "the watchdog ends after a minute without readings")
+check((0..<100).allSatisfy { _ in watchdog.evaluate(nil) == .keepWatching }, "failed readings never end the watchdog")
+check(watchdog.interval == HelperWatchdog.maximumInterval, "failed readings slow the watchdog down")
+_ = watchdog.evaluate(slowAndHot)
+check(watchdog.interval == HelperWatchdog.interval, "a reading restores the interval")
 let store = TempHistoryStore()
 let records = [50.0, 90, 91, 92].enumerated().map { index, temperature in
     TempRecord(timestamp: Date(timeIntervalSince1970: Double(index) * 30), cpu: temperature, gpu: nil, battery: nil)

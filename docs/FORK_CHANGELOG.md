@@ -12,6 +12,14 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.1
+
+- Authorizing removes the privileges of earlier helper versions from the files themselves, so that a hard link to one cannot keep them.
+- The watchdog becomes fully root before it starts, so that the user who ran the helper cannot stop it. After failed sensor readings it keeps trying, less often, instead of ending.
+- The helper clears the caller's environment and groups when it runs with privileges, and keeps the watchdog lock in /var/db.
+- The helper tool changed, so Fanner asks for authorization once more after the update.
+
+
 ## 2.5.0
 
 - The helper tool now starts a watchdog while any fan is manual. If the CPU or GPU stays at 97 °C or above for about six seconds while a manual fan runs below its maximum, the watchdog returns the fans to macOS. It also protects the Mac after Fanner quits with **Keep fan speeds when quitting**, and when another program runs the helper. It ends by itself once no fan is manual.
