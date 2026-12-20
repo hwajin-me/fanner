@@ -234,3 +234,8 @@
 "Fans" = "Ventilateurs";
 "Changing fan mode…" = "Changement du mode de ventilation…";
 "Could not confirm fan mode. Try again." = "Impossible de confirmer le mode de ventilation. Réessayez.";
+"Display sleep" = "Veille de l’écran";
+"Display awake" = "Écran allumé";
+"Display asleep" = "Écran en veille";
+"Automatic fan speed during sleep" = "Vitesse automatique des ventilateurs en veille";
+"macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "Pendant la veille du Mac, macOS règle la vitesse des ventilateurs. Les profils et les vitesses manuelles reprennent au réveil. Pour modifier les ventilateurs lorsque seul l’écran est en veille, utilisez un profil avec la condition Veille de l’écran.";

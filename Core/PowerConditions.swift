@@ -9,6 +9,8 @@ struct PowerConditions: Equatable {
     var batteryLevel: Int?
     var isLidClosed: Bool?
     var isLowPowerMode = false
+    /// The displays sleep. Set by the app from workspace notifications, not read here.
+    var isAsleep = false
 
     /// Cheap enough to call with every sensor reading: no process is started and no
     /// file is read.

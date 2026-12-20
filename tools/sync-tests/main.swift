@@ -38,7 +38,9 @@ func refused(_ json: String) -> SettingsSnapshot.Failure? {
     do { _ = try SettingsSnapshot.decode(Data(json.utf8)); return nil } catch { return error as? SettingsSnapshot.Failure }
 }
 check(refused("{") == .unreadable, "damaged document")
-check(refused(#"{"version":3,"modified":1,"settings":{}}"#) == .newerVersion, "newer version")
+check(refused(#"{"version":4,"modified":1,"settings":{}}"#) == .newerVersion, "newer version")
+check(refused(#"{"version":3,"modified":1,"settings":{"autoFansDuringSleep":false,\#(profiles)}}"#) == nil, "current version")
+check(refused(#"{"version":3,"modified":1,"settings":{"autoFansDuringSleep":1,\#(profiles)}}"#) == .unreadable, "sleep setting is a flag")
 check(refused(#"{"version":1,"modified":1,"settings":{"fanProfiles":[]}}"#) == .unreadable, "no profiles")
 check(refused(#"{"version":1,"modified":1,"settings":{"fanProfiles":[{}]}}"#) == .unreadable, "no default profile")
 let high = try SettingsSnapshot.decode(Data(#"{"version":1,"modified":1,"settings":{"coolingTemperatureHysteresis":5000,\#(profiles)}}"#.utf8))
@@ -83,6 +85,11 @@ check(second.string(forKey: "pinnedProfile") == shared.id.uuidString &&
       "sync profile selection and app preferences")
 high.snapshot.apply(to: second)
 check(second.bool(forKey: "isRulesEngineEnabled"), "v1 migration preserves previously local preferences")
+second.set(false, forKey: "autoFansDuringSleep")
+try SettingsSnapshot.decode(Data(#"{"version":2,"modified":1,"settings":{\#(profiles)}}"#.utf8)).snapshot.apply(to: second)
+check(second.object(forKey: "autoFansDuringSleep") as? Bool == false, "a v2 document keeps the local sleep setting")
+try SettingsSnapshot.decode(Data(#"{"version":3,"modified":1,"settings":{\#(profiles)}}"#.utf8)).snapshot.apply(to: second)
+check(second.object(forKey: "autoFansDuringSleep") == nil, "a v3 document without the setting resets it")
 
 for name in ["a", "b", "c", "d"] { UserDefaults.standard.removePersistentDomain(forName: "fanny.sync-tests.\(name)") }
 

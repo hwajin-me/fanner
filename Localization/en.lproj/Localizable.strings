@@ -234,3 +234,8 @@
 "Fans" = "Fans";
 "Changing fan mode…" = "Changing fan mode…";
 "Could not confirm fan mode. Try again." = "Could not confirm fan mode. Try again.";
+"Display sleep" = "Display sleep";
+"Display awake" = "Display awake";
+"Display asleep" = "Display asleep";
+"Automatic fan speed during sleep" = "Automatic fan speed during sleep";
+"macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition.";

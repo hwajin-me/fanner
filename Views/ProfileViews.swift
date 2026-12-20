@@ -263,6 +263,11 @@ extension FanProfile {
         case .open: parts.append(L10n.text("Lid open"))
         case .closed: parts.append(L10n.text("Lid closed"))
         }
+        switch conditions.sleep {
+        case .any: break
+        case .awake: parts.append(L10n.text("Display awake"))
+        case .asleep: parts.append(L10n.text("Display asleep"))
+        }
         if conditions.onlyInLowPowerMode { parts.append(L10n.text("Low Power Mode")) }
         if let level = conditions.batteryAtMost { parts.append(L10n.format("Battery ≤ %d%%", level)) }
         if let ssid = conditions.ssid { parts.append("Wi-Fi · " + ssid) }
@@ -345,6 +350,13 @@ struct ProfileEditor: View {
                 Text("Any").tag(FanProfile.Lid.any)
                 Text("Lid open").tag(FanProfile.Lid.open)
                 Text("Lid closed").tag(FanProfile.Lid.closed)
+            }
+        }
+        row("Display sleep") {
+            Picker("Display sleep", selection: $profile.conditions.sleep) {
+                Text("Any").tag(FanProfile.Sleep.any)
+                Text("Display awake").tag(FanProfile.Sleep.awake)
+                Text("Display asleep").tag(FanProfile.Sleep.asleep)
             }
         }
         row("Battery level") {

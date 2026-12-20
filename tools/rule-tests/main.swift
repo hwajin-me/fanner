@@ -80,6 +80,16 @@ let oldConditions = try JSONDecoder().decode(FanProfile.Conditions.self, from:
     Data(#"{"power":"any","lid":"any","onlyInLowPowerMode":false}"#.utf8))
 check(oldConditions == .init(), "older profiles require no network or location")
 check(!FanProfile.Conditions(lid: .open).matches(.init()), "a desktop has no open lid")
+check(FanProfile.Conditions(sleep: .asleep).matches(PowerConditions(isAsleep: true)), "display sleep profile while asleep")
+check(!FanProfile.Conditions(sleep: .asleep).matches(PowerConditions()), "display sleep profile while awake")
+check(!FanProfile.Conditions(sleep: .awake).matches(PowerConditions(isAsleep: true)), "awake profile while asleep")
+let sleepJSON = try JSONEncoder().encode(FanProfile.Conditions(sleep: .asleep))
+check(try JSONDecoder().decode(FanProfile.Conditions.self, from: sleepJSON).sleep == .asleep, "sleep condition round trip")
+check((try? JSONDecoder().decode(FanProfile.Conditions.self, from:
+    Data(#"{"power":"any","lid":"any","onlyInLowPowerMode":false,"sleep":"dozing"}"#.utf8))) == nil,
+      "an unknown sleep value is not read as any")
+check((try? JSONDecoder().decode(FanProfile.Conditions.self, from: Data(#"{"lid":"any","onlyInLowPowerMode":false}"#.utf8))) == nil,
+      "a missing power source is still refused")
 let onBattery = FanProfile(name: "Battery", conditions: .init(power: .battery), mode: .system)
 let clamshell = FanProfile(name: "Lid", conditions: .init(power: .adapter, lid: .closed))
 let nearlyEmpty = FanProfile(name: "Low", conditions: .init(batteryAtMost: 20))

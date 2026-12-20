@@ -234,3 +234,8 @@
 "Fans" = "Lüfter";
 "Changing fan mode…" = "Lüftermodus wird geändert…";
 "Could not confirm fan mode. Try again." = "Lüftermodus konnte nicht bestätigt werden. Bitte erneut versuchen.";
+"Display sleep" = "Ruhezustand des Displays";
+"Display awake" = "Display aktiv";
+"Display asleep" = "Display im Ruhezustand";
+"Automatic fan speed during sleep" = "Automatische Lüftergeschwindigkeit im Ruhezustand";
+"macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "Im Ruhezustand des Mac regelt macOS die Lüftergeschwindigkeit. Profile und manuelle Geschwindigkeiten gelten nach dem Aufwachen wieder. Um die Lüfter zu ändern, während nur das Display ruht, verwende ein Profil mit der Bedingung „Ruhezustand des Displays“.";

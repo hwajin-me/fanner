@@ -288,6 +288,7 @@ struct AuthorizationCard: View {
 struct SettingsView: View {
     @AppStorage("startAtLogin") private var loginPreference = false
     @AppStorage(FanViewModel.keepsFanSpeedsOnQuitKey) private var keepsFanSpeedsOnQuit = false
+    @AppStorage(FanViewModel.autoFansDuringSleepKey) private var autoFansDuringSleep = true
     @ObservedObject var viewModel: FanViewModel
 
     var body: some View {
@@ -315,6 +316,10 @@ struct SettingsView: View {
                 Toggle(isOn: $keepsFanSpeedsOnQuit) {
                     Text("Keep fan speeds when quitting")
                     Text("Fans set to Manual or by a profile keep their speed after quitting, until Fanner starts again or macOS takes them back, for example after a restart. Otherwise macOS takes over at once, which can stop them for a while.")
+                }
+                Toggle(isOn: $autoFansDuringSleep) {
+                    Text("Automatic fan speed during sleep")
+                    Text("macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition.")
                 }
             }
             CloudSyncSection()

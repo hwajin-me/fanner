@@ -41,10 +41,17 @@ struct FanProfile: Identifiable, Codable, Equatable {
         case any, open, closed
     }
 
+    /// Whether the displays sleep. While the whole Mac sleeps no profile runs; see
+    /// `FanViewModel.autoFansDuringSleepKey`.
+    enum Sleep: String, Codable, CaseIterable {
+        case any, awake, asleep
+    }
+
     struct Conditions: Codable, Equatable {
         var power = PowerSource.any
         var lid = Lid.any
         var onlyInLowPowerMode = false
+        var sleep = Sleep.any
         /// Matches while the charge is at or below this percentage.
         var batteryAtMost: Int?
 
@@ -72,6 +79,11 @@ struct FanProfile: Identifiable, Codable, Equatable {
             case .closed: guard state.isLidClosed == true else { return false }
             }
             if onlyInLowPowerMode, !state.isLowPowerMode { return false }
+            switch sleep {
+            case .any: break
+            case .awake: guard !state.isAsleep else { return false }
+            case .asleep: guard state.isAsleep else { return false }
+            }
             if let batteryAtMost {
                 guard let level = state.batteryLevel, level <= batteryAtMost else { return false }
             }
@@ -130,6 +142,25 @@ struct FanProfile: Identifiable, Codable, Equatable {
         fixedSpeedPercent = fixedSpeedPercent.isFinite ? min(max(fixedSpeedPercent, 5), 100) : 50
         policy = (try? container.decode(RulePolicy.self, forKey: .policy)) ?? .highest
         rules = (try? container.decode([Lossy<TriggerRule>].self, forKey: .rules))?.compactMap(\.value) ?? []
+    }
+}
+
+extension FanProfile.Conditions {
+    private enum CodingKeys: String, CodingKey {
+        case power, lid, onlyInLowPowerMode, sleep, batteryAtMost, ssid, place
+    }
+
+    /// Profiles saved before a condition existed lack its key. A newer value that cannot be
+    /// read throws, so that the profile is disabled instead of matching more often.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        power = try container.decode(FanProfile.PowerSource.self, forKey: .power)
+        lid = try container.decode(FanProfile.Lid.self, forKey: .lid)
+        onlyInLowPowerMode = try container.decode(Bool.self, forKey: .onlyInLowPowerMode)
+        sleep = try container.decodeIfPresent(FanProfile.Sleep.self, forKey: .sleep) ?? .any
+        batteryAtMost = try container.decodeIfPresent(Int.self, forKey: .batteryAtMost)
+        ssid = try container.decodeIfPresent(String.self, forKey: .ssid)
+        place = try container.decodeIfPresent(ProfileContext.Place.self, forKey: .place)
     }
 }
 

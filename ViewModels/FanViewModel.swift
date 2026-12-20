@@ -227,6 +227,30 @@ class FanViewModel: ObservableObject {
     static let keepsFanSpeedsOnQuitKey = "keepsFanSpeedsOnQuit"
     private var keepsFanSpeedsOnQuit: Bool { UserDefaults.standard.bool(forKey: Self.keepsFanSpeedsOnQuitKey) }
 
+    /// While the Mac sleeps nothing here can respond to its temperature, so the fans go
+    /// back to macOS, which sets their speed automatically. Wake restores them.
+    static let autoFansDuringSleepKey = "autoFansDuringSleep"
+    private var autoFansDuringSleep: Bool {
+        UserDefaults.standard.object(forKey: Self.autoFansDuringSleepKey) as? Bool ?? true
+    }
+    /// From `willSleep` until `didWake`. Timers can still fire in a dark wake, when a
+    /// command would take the fans from macOS again.
+    private var isSystemSleeping = false
+
+    private func returnFansForSleep() {
+        guard autoFansDuringSleep else { return }
+        isSystemSleeping = true
+        guard isAuthorized, wasRuleApplied || controlRequestPending || manualControlRequested
+            || live.fans.contains(where: \.isManual) else { return }
+        // macOS waits for this observer before sleeping. Ownership is kept, so that the
+        // speeds come back on wake as after a reset by the firmware.
+        let success = helper.resetAllSync(timeout: 3)
+        Self.controlLog.notice("Returning the fans to macOS for sleep: \(success ? "done" : "failed", privacy: .public)")
+        lastSetSpeedPercent = nil
+        // A profile then hands the fans back on wake before it applies them again.
+        if !success && wasRuleApplied { needsControlReset = true }
+    }
+
     /// `replacement` is the app that an update installs. Its helper has to be the one
     /// installed now, or the kept fans could not be changed until it is authorized.
     func releaseFansBeforeExit(replacingWith replacement: URL? = nil) -> Bool {
@@ -287,8 +311,15 @@ class FanViewModel: ObservableObject {
             self.updateStatus()
         }
         let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.returnFansForSleep()
+        }
         workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
+            self.isSystemSleeping = false
+            // screensDidWake can arrive later. Until then a profile for awake displays
+            // would not match, and the fans would go to macOS for a moment.
+            self.setScreensSleeping(CGDisplayIsAsleep(CGMainDisplayID()) != 0)
             self.lastSetSpeedPercent = nil
             self.readingGeneration += 1
             self.live.temperatures.removeAll()
@@ -302,12 +333,11 @@ class FanViewModel: ObservableObject {
             self.updateStatus()
         }
         workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.screensSleeping = true
-            self?.restartPollingIfNeeded()
+            self?.setScreensSleeping(true)
         }
         workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.screensSleeping = false
+            self.setScreensSleeping(false)
             self.menuReadings.update(self.live)
             self.interfaceVisibilityChanged()
         }
@@ -317,6 +347,17 @@ class FanViewModel: ObservableObject {
         startPolling()
     }
     
+    private func setScreensSleeping(_ asleep: Bool) {
+        // Firmware may have returned manual fans to macOS while the displays slept.
+        if screensSleeping && !asleep && !manualTargets.isEmpty { beginTakeover() }
+        screensSleeping = asleep
+        if powerConditions.isAsleep != asleep {
+            powerConditions.isAsleep = asleep
+            updateActiveProfile()
+        }
+        restartPollingIfNeeded()
+    }
+
     func checkAuthorization() { isAuthorized = HelperClient.isAuthorized }
 
     func authorize() {
@@ -476,10 +517,11 @@ class FanViewModel: ObservableObject {
         // far more energy than the reading itself; it is needed only to change speeds.
         smcQueue.async { [weak self, smc] in
             let status = SystemStatusReader.read(from: smc, allowSensorOnly: true)
-            let conditions = self?.currentPowerConditions() ?? PowerConditions.current()
+            var conditions = self?.currentPowerConditions() ?? PowerConditions.current()
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.isStatusUpdateInProgress = false
+                conditions.isAsleep = self.screensSleeping
                 guard generation == self.readingGeneration else { self.updateStatus(); return }
                 let powerChanged = conditions != self.powerConditions
                 if powerChanged {
@@ -741,7 +783,7 @@ class FanViewModel: ObservableObject {
     /// Sends a manual command again when macOS took the fan back during a takeover.
     /// Returns whether it did, so the manual request is not given up meanwhile.
     private func reassertManualFans(_ fans: [FanJSON]) -> Bool {
-        guard isAuthorized, !isRulesEngineEnabled, !wasRuleApplied, userControlPending == 0,
+        guard isAuthorized, !isSystemSleeping, !isRulesEngineEnabled, !wasRuleApplied, userControlPending == 0,
               pendingUserAction == nil, Date() < takeoverDeadline, takeoverReassertions < 5 else { return false }
         let lost = fans.filter { !$0.isManual && manualTargets[$0.id] != nil }
         guard !lost.isEmpty else { return false }
@@ -784,7 +826,7 @@ class FanViewModel: ObservableObject {
     }
 
     func evaluateRules() {
-        guard isAuthorized else { return }
+        guard isAuthorized, !isSystemSleeping else { return }
         if needsControlReset { releaseRuleControl(); return }
         guard isRulesEngineEnabled else {
             if activeRuleID != nil { activeRuleID = nil }

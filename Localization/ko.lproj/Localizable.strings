@@ -268,3 +268,8 @@
 "Apply on this Mac" = "이 Mac에 적용";
 "Check Login Items in System Settings and try again." = "시스템 설정에서 로그인 항목을 확인한 후 다시 시도하세요.";
 "Use the same percentage of each fan’s speed range." = "각 팬의 최저·최고 속도 범위에서 같은 비율로 조절합니다.";
+"Display sleep" = "디스플레이 잠자기";
+"Display awake" = "디스플레이 켜짐";
+"Display asleep" = "디스플레이 잠자기 중";
+"Automatic fan speed during sleep" = "잠자기 중 팬 속도 자동";
+"macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "Mac이 잠자기 상태인 동안 macOS가 팬 속도를 정합니다. 프로필과 수동 속도는 깨어나면 다시 적용됩니다. 디스플레이만 잠자기일 때 팬을 바꾸려면 디스플레이 잠자기 조건이 있는 프로필을 사용하세요.";

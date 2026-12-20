@@ -45,7 +45,8 @@ Fanner uses new local preferences. Optional iCloud sync retains the previous fol
 | Let macOS decide | Choose **Reset All to Auto**. For a profile that hands control back to macOS, choose **Managed by macOS**. |
 | Set a temporary speed | Open **Manual** in either menu and choose 20%, 40%, 50%, 80% or 100%. These presets apply to all fans and turn off profile control. Use the dashboard to adjust fans individually or link them. |
 | Follow a temperature curve | In **Profiles & Rules**, add a fan curve, choose the sensor, and drag points or enter exact values in the table. Enable **Control fans with profiles**. |
-| Switch automatically | Set conditions for power source, lid position, battery level, Low Power Mode, Wi-Fi network or location. Choose **Automatic** in the profile picker to remove a manual pin. |
+| Switch automatically | Set conditions for power source, lid position, display sleep, battery level, Low Power Mode, Wi-Fi network or location. Choose **Automatic** in the profile picker to remove a manual pin. |
+| Quiet fans during sleep | **Automatic fan speed during sleep** in Settings is on by default: macOS controls the fans while the Mac sleeps, and profiles or manual speeds resume on wake. For a different setting while only the display sleeps, add a profile with **Display sleep: Display asleep**. |
 
 Manual percentages describe the range between each fan’s minimum and maximum RPM. For example, 50% on a fan with a 2,000–6,000 RPM range targets 4,000 RPM.
 

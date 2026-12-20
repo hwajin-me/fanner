@@ -21,7 +21,7 @@ enum PowerTests {
                     precondition(policy(power, visible: visible, asleep: asleep, profile: true)
                         .sensorInterval == (visible && !asleep ? 1 : 3))
                     precondition(policy(power, visible: visible, asleep: asleep, manual: true)
-                        .sensorInterval == (asleep ? nil : (visible ? 1 : 3)))
+                        .sensorInterval == (visible && !asleep ? 1 : 3))
                     if asleep { precondition(policy(power, visible: visible, asleep: true).sensorInterval == nil) }
                 }
             }

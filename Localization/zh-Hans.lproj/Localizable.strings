@@ -235,3 +235,8 @@
 "Fans" = "风扇";
 "Changing fan mode…" = "正在切换风扇模式…";
 "Could not confirm fan mode. Try again." = "无法确认风扇模式。请重试。";
+"Display sleep" = "显示器睡眠";
+"Display awake" = "显示器唤醒";
+"Display asleep" = "显示器睡眠中";
+"Automatic fan speed during sleep" = "睡眠时自动调节风扇转速";
+"macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "Mac 睡眠时由 macOS 设定风扇转速。唤醒后恢复配置和手动转速。如需在仅显示器睡眠时更改风扇，请使用带有显示器睡眠条件的配置。";

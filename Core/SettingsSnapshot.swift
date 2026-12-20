@@ -4,8 +4,11 @@ import CoreFoundation
 /// Share preferences, never permission grants, live observations or history.
 struct SettingsSnapshot: Equatable {
     // Older readers must not silently drop network/place constraints.
-    static let version = 2
-    private var legacy = false
+    // Version 3 adds the display sleep condition, which older readers would drop.
+    static let version = 3
+    private var documentVersion = version
+    /// Keys that a document of an older version cannot have, by the version that added them.
+    private static let keysAddedInVersion: [Int: Set<String>] = [2: addedKeys, 3: ["autoFansDuringSleep"]]
     private static let addedKeys: Set<String> = [
         "pinnedProfile", "temperatureHistoryDisplayWindow", "isRulesEngineEnabled",
         "linkedFans", "runInAccessoryMode", "checksForUpdates", "startAtLogin",
@@ -26,7 +29,7 @@ struct SettingsSnapshot: Equatable {
         "isRulesEngineEnabled", "linkedFans", "runInAccessoryMode", "checksForUpdates", "startAtLogin",
         "showCPUHistory", "showGPUHistory", "showBatteryHistory", "showFanTargetHistory",
         "menuBarAnimates", "menuBarAnimatesOnBattery", "menuBarShowsFanSpeed",
-        "menuBarShowsCPUTemp", "menuBarShowsGPUTemp", "menuBarShowsBatteryTemp"
+        "menuBarShowsCPUTemp", "menuBarShowsGPUTemp", "menuBarShowsBatteryTemp", "autoFansDuringSleep"
     ]
     static let keys = jsonKeys.union(numberRanges.keys).union(textKeys).union(flagKeys)
 
@@ -67,7 +70,7 @@ struct SettingsSnapshot: Equatable {
               let values = document["settings"] as? [String: Any] else { throw Failure.unreadable }
         guard version <= Self.version else { throw Failure.newerVersion }
         var snapshot = Self(settings: [:])
-        snapshot.legacy = version == 1
+        snapshot.documentVersion = version
         for (key, value) in values where keys.contains(key) {
             if let range = numberRanges[key] {
                 guard let raw = value as? NSNumber, CFGetTypeID(raw) != CFBooleanGetTypeID(),
@@ -117,7 +120,7 @@ struct SettingsSnapshot: Equatable {
 
     func apply(to defaults: UserDefaults) {
         for key in Self.keys {
-            if legacy && Self.addedKeys.contains(key) { continue }
+            if Self.keysAddedInVersion.contains(where: { $0.key > documentVersion && $0.value.contains(key) }) { continue }
             switch settings[key] {
             case nil: defaults.removeObject(forKey: key)
             case let value? where Self.jsonKeys.contains(key):
