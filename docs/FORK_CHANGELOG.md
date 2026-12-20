@@ -12,6 +12,12 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.0
+
+- The helper tool now starts a watchdog while any fan is manual. If the CPU or GPU stays at 97 °C or above for about six seconds while a manual fan runs below its maximum, the watchdog returns the fans to macOS. It also protects the Mac after Fanner quits with **Keep fan speeds when quitting**, and when another program runs the helper. It ends by itself once no fan is manual.
+- The helper tool changed, so Fanner asks for authorization once more after the update.
+
+
 ## 2.4.2
 
 - Before it asks for an administrator password, Fanner checks that its helper tool is signed by the same developer as the app. A changed app bundle can no longer get its own program installed with root privileges.

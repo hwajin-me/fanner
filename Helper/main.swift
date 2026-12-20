@@ -3,7 +3,9 @@
 //  Fan Control Helper CLI
 //
 
+import Darwin
 import Foundation
+import os
 
 func printHelp() {
     let help = """
@@ -12,6 +14,7 @@ func printHelp() {
       smc-helper get
       smc-helper set <fanId> <mode> [<speed>]   (mode: 0 = auto, 1 = manual; speed in RPM)
       smc-helper reset
+      smc-helper watchdog                       (started by itself while a fan is manual)
     """
     print(help)
 }
@@ -86,6 +89,7 @@ func setFan(fanId: Int, mode: Int, speed: Int?) {
         let speedSuccess = smc.setFanSpeed(fanId, speed: targetSpeed)
             && (wasForced || smc.holdForcedMode(fanId, speed: targetSpeed))
         if speedSuccess {
+            startWatchdogIfNeeded()
             print("SUCCESS: Fan \(fanId) set to Manual (\(targetSpeed) RPM)")
         } else {
             rollBack(fanId, smc: smc)
@@ -95,6 +99,75 @@ func setFan(fanId: Int, mode: Int, speed: Int?) {
     } else {
         print("ERROR: Invalid mode. Use 0 for auto, 1 for manual.")
         exit(1)
+    }
+}
+
+// MARK: - Watchdog
+
+private let watchdogLog = Logger(subsystem: "us.myong.Fanner", category: "watchdog")
+/// Only root can create files in /var/run, so no one else can hold this lock.
+private let watchdogLockPath = "/var/run/us.myong.Fanner.watchdog.lock"
+
+/// The descriptor that holds the lock, or nil when another watchdog holds it.
+private func lockWatchdog() -> Int32? {
+    let descriptor = open(watchdogLockPath, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0o600)
+    guard descriptor >= 0 else { return nil }
+    guard flock(descriptor, LOCK_EX | LOCK_NB) == 0 else { close(descriptor); return nil }
+    return descriptor
+}
+
+/// Starts the watchdog unless one runs. Only the installed copy starts it, whose path
+/// only root can change; the path is the one the kernel ran, not the one given.
+func startWatchdogIfNeeded() {
+    guard geteuid() == 0, let descriptor = lockWatchdog() else { return }
+    close(descriptor)
+    var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+    guard proc_pidpath(getpid(), &buffer, UInt32(buffer.count)) > 0 else { return }
+    let path = String(cString: buffer)
+    guard path.hasPrefix("/Library/PrivilegedHelperTools/") else { return }
+
+    var attributes: posix_spawnattr_t?
+    var actions: posix_spawn_file_actions_t?
+    guard posix_spawnattr_init(&attributes) == 0 else { return }
+    defer { posix_spawnattr_destroy(&attributes) }
+    guard posix_spawn_file_actions_init(&actions) == 0 else { return }
+    defer { posix_spawn_file_actions_destroy(&actions) }
+    // Its own session, so that it outlives the app and a closed terminal.
+    posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID))
+    posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+    posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_WRONLY, 0)
+    posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
+    let arguments = [strdup(path), strdup("watchdog")]
+    defer { arguments.forEach { free($0) } }
+    let environment: [UnsafeMutablePointer<CChar>?] = [nil]
+    var pid = pid_t()
+    let result = posix_spawn(&pid, path, &actions, &attributes, arguments + [nil], environment)
+    if result != 0 { watchdogLog.error("The watchdog could not start: \(result, privacy: .public)") }
+}
+
+func runWatchdog() -> Never {
+    // Fully root, so that the user who started it cannot stop it with a signal.
+    guard geteuid() == 0, setgid(0) == 0, setuid(0) == 0, let descriptor = lockWatchdog() else { exit(0) }
+    signal(SIGHUP, SIG_IGN)
+    watchdogLog.notice("Watching manual fans")
+    let smc = SMC.shared
+    var watchdog = HelperWatchdog()
+    while true {
+        let status = SystemStatusReader.read(from: smc)
+        if status == nil { smc.refreshAfterWake() }
+        switch watchdog.evaluate(status) {
+        case .keepWatching:
+            break
+        case .release:
+            let hottest = [status?.cpuTemp, status?.gpuTemp].compactMap { $0 }.max() ?? 0
+            let success = smc.resetFanControl()
+            watchdogLog.notice("Returned manual fans to macOS at \(hottest, privacy: .public) °C: \(success ? "done" : "failed", privacy: .public)")
+        case .stop:
+            watchdogLog.notice("No manual fans left; the watchdog ends")
+            close(descriptor)
+            exit(0)
+        }
+        Thread.sleep(forTimeInterval: HelperWatchdog.interval)
     }
 }
 
@@ -137,6 +210,8 @@ func main() {
             exit(1)
         }
         setFan(fanId: fanId, mode: mode, speed: speed)
+    case "watchdog":
+        runWatchdog()
     case "reset":
         let success = SMC.shared.resetFanControl()
         if success {

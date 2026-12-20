@@ -48,6 +48,8 @@ Fanner uses new local preferences. Optional iCloud sync retains the previous fol
 | Switch automatically | Set conditions for power source, lid position, display sleep, battery level, Low Power Mode, Wi-Fi network or location. Choose **Automatic** in the profile picker to remove a manual pin. |
 | Quiet fans during sleep | **Automatic fan speed during sleep** in Settings is on by default: macOS controls the fans while the Mac sleeps, and profiles or manual speeds resume on wake. For a different setting while only the display sleeps, add a profile with **Display sleep: Display asleep**. |
 
+While any fan is manual, a watchdog in the helper tool returns the fans to macOS if the CPU or GPU stays at 97 °C or above and a manual fan runs below its maximum. It works even when Fanner is not running.
+
 Manual percentages describe the range between each fan’s minimum and maximum RPM. For example, 50% on a fan with a 2,000–6,000 RPM range targets 4,000 RPM.
 
 ### Curves and rules

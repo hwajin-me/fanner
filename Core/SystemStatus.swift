@@ -35,6 +35,44 @@ struct SystemStatusJSON: Codable {
     var reportedFanCount: Int? = nil
 }
 
+/// Decides for the helper's watchdog when manual fans go back to macOS. The watchdog
+/// runs as root while any fan is manual, also after Fanner quits or when another program
+/// runs the helper, so that a low manual speed cannot hold while the Mac overheats.
+/// Fanner itself asks for full speed from 95 °C, so the watchdog stays out of its way.
+struct HelperWatchdog {
+    static let releaseTemperature = 97.0
+    static let requiredHotReadings = 3
+    /// About a minute without readings, after which there is nothing to judge.
+    static let maximumFailedReadings = 30
+    static let interval: TimeInterval = 2
+
+    enum Action: Equatable { case keepWatching, release, stop }
+
+    private(set) var hotReadings = 0
+    private(set) var failedReadings = 0
+
+    mutating func evaluate(_ status: SystemStatusJSON?) -> Action {
+        guard let status, !status.fans.isEmpty else {
+            hotReadings = 0
+            failedReadings += 1
+            return failedReadings >= Self.maximumFailedReadings ? .stop : .keepWatching
+        }
+        failedReadings = 0
+        let manual = status.fans.filter(\.isManual)
+        guard !manual.isEmpty else { return .stop }
+        let hottest = [status.cpuTemp, status.gpuTemp].compactMap { $0 }.filter(\.isFinite).max()
+        guard let hottest, hottest >= Self.releaseTemperature,
+              manual.contains(where: { $0.targetSpeed < $0.maxSpeed }) else {
+            hotReadings = 0
+            return .keepWatching
+        }
+        hotReadings += 1
+        guard hotReadings >= Self.requiredHotReadings else { return .keepWatching }
+        hotReadings = 0
+        return .release
+    }
+}
+
 enum SystemStatusReader {
     // Typical temperature sensors, with a comprehensive Intel / Apple Silicon fallback list.
     private static let cpuKeys = [

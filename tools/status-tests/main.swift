@@ -18,6 +18,36 @@ check(SystemStatusReader.rpm(2500.5) == 2500 && SystemStatusReader.rpm(0) == 0, 
 check(SystemStatusReader.count(0) == 0 && SystemStatusReader.count(nil) == nil &&
       SystemStatusReader.count(1.5) == nil && SystemStatusReader.count(.nan) == nil &&
       SystemStatusReader.count(2) == 2, "zero fans is distinct from unreadable fan count")
+func fan(mode: Int, target: Int) -> FanJSON {
+    FanJSON(id: 0, name: "Fan", currentSpeed: target, minSpeed: 1000, maxSpeed: 6000, targetSpeed: target, mode: mode)
+}
+func status(_ fans: [FanJSON], cpu: Double?, gpu: Double? = nil) -> SystemStatusJSON {
+    SystemStatusJSON(fans: fans, cpuTemp: cpu, gpuTemp: gpu, batteryTemp: nil)
+}
+var watchdog = HelperWatchdog()
+check(watchdog.evaluate(status([fan(mode: 3, target: 2000)], cpu: 99)) == .stop, "watchdog ends without manual fans")
+watchdog = HelperWatchdog()
+let slowAndHot = status([fan(mode: 1, target: 1500)], cpu: 98)
+check(watchdog.evaluate(slowAndHot) == .keepWatching && watchdog.evaluate(slowAndHot) == .keepWatching
+      && watchdog.evaluate(slowAndHot) == .release, "slow manual fans go to macOS after three hot readings")
+check(watchdog.evaluate(slowAndHot) == .keepWatching, "the count starts again after a release")
+watchdog = HelperWatchdog()
+_ = watchdog.evaluate(slowAndHot); _ = watchdog.evaluate(slowAndHot)
+_ = watchdog.evaluate(status([fan(mode: 1, target: 1500)], cpu: 90))
+check(watchdog.evaluate(slowAndHot) == .keepWatching, "a cooler reading resets the count")
+watchdog = HelperWatchdog()
+let fullSpeed = status([fan(mode: 1, target: 6000)], cpu: 99)
+check((0..<5).allSatisfy { _ in watchdog.evaluate(fullSpeed) == .keepWatching }, "full manual speed is left alone")
+watchdog = HelperWatchdog()
+let hotGPU = status([fan(mode: 1, target: 1500)], cpu: 60, gpu: 97)
+_ = watchdog.evaluate(hotGPU); _ = watchdog.evaluate(hotGPU)
+check(watchdog.evaluate(hotGPU) == .release, "the GPU counts as well")
+watchdog = HelperWatchdog()
+let noSensors = status([fan(mode: 1, target: 1500)], cpu: .nan)
+check((0..<5).allSatisfy { _ in watchdog.evaluate(noSensors) == .keepWatching }, "no valid temperature is no reason to act")
+watchdog = HelperWatchdog()
+check((1..<HelperWatchdog.maximumFailedReadings).allSatisfy { _ in watchdog.evaluate(nil) == .keepWatching }
+      && watchdog.evaluate(nil) == .stop, "the watchdog ends after a minute without readings")
 let store = TempHistoryStore()
 let records = [50.0, 90, 91, 92].enumerated().map { index, temperature in
     TempRecord(timestamp: Date(timeIntervalSince1970: Double(index) * 30), cpu: temperature, gpu: nil, battery: nil)
