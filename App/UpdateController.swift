@@ -103,7 +103,7 @@ import Security
 
     func install() async {
         guard case let .available(release) = state, let asset = release.dmgAsset else { return }
-        guard let ownTeam = Self.runningTeamID(), let identifier = Bundle.main.bundleIdentifier else {
+        guard let ownTeam = CodeSignature.runningTeamID(), let identifier = Bundle.main.bundleIdentifier else {
             openReleasePage()
             return
         }
@@ -151,7 +151,7 @@ import Security
             let replacement = staging.appendingPathComponent(installed.lastPathComponent, isDirectory: true)
             try await Self.inBackground {
                 try FileManager.default.copyItem(at: source, to: replacement)
-                try Self.verifySignature(replacement, identifier: identifier, teamID: ownTeam)
+                guard CodeSignature.isValid(replacement, identifier: identifier, teamID: ownTeam) else { throw UpdateFailure.invalidSignature }
             }
             let version = Bundle(url: replacement)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
             let runningVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -180,16 +180,6 @@ import Security
         }
     }
 
-    private static func runningTeamID() -> String? {
-        var code: SecCode?
-        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
-        var staticCode: SecStaticCode?
-        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
-        var information: CFDictionary?
-        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess else { return nil }
-        return (information as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
-    }
-
     /// Hashing, copying and verifying take long enough to freeze the interface.
     private nonisolated static func inBackground<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
         try await Task.detached(priority: .utility, operation: work).value
@@ -201,25 +191,6 @@ import Security
         var hash = SHA256()
         while let chunk = try handle.read(upToCount: 1024 * 1024), !chunk.isEmpty { hash.update(data: chunk) }
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
-    }
-
-    private nonisolated static func verifySignature(_ url: URL, identifier: String, teamID: String) throws {
-        guard identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
-              teamID.range(of: #"^[A-Za-z0-9]+$"#, options: .regularExpression) != nil else { throw UpdateFailure.invalidSignature }
-        let requirementText = "anchor apple generic and identifier \"\(identifier)\" and certificate leaf[subject.OU] = \"\(teamID)\""
-        var requirement: SecRequirement?
-        guard SecRequirementCreateWithString(requirementText as CFString, [], &requirement) == errSecSuccess,
-              let requirement else { throw UpdateFailure.invalidSignature }
-        var code: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess,
-              let code else { throw UpdateFailure.invalidSignature }
-        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode | kSecCSCheckAllArchitectures)
-        var errors: Unmanaged<CFError>?
-        guard SecStaticCodeCheckValidityWithErrors(code, flags, requirement, &errors) == errSecSuccess else {
-            errors?.release()
-            throw UpdateFailure.invalidSignature
-        }
-        errors?.release()
     }
 
     private static func command(_ executable: String, _ arguments: [String]) async throws {

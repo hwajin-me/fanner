@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import Security
 
 /// Serializes helper writes so an older command cannot finish after a newer reset.
 final class HelperClient: @unchecked Sendable {
@@ -16,8 +17,22 @@ final class HelperClient: @unchecked Sendable {
 
     /// Shell command, to be run as root, that installs the bundled helper. Root checks its
     /// own copy before giving it privileges, since the user can change the original.
+    /// In a build signed by a team, the helper must carry the same signature, so that a
+    /// changed app bundle cannot get root privileges with the user's password.
     static func installCommand() throws -> String {
         let source = try Data(contentsOf: URL(fileURLWithPath: bundledPath))
+        if let team = CodeSignature.runningTeamID() {
+            // The bytes read above are checked, not the file, which can still change.
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false,
+                                                    attributes: [.posixPermissions: 0o700])
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let copy = folder.appendingPathComponent("smc-helper")
+            try source.write(to: copy)
+            guard CodeSignature.isValid(copy, identifier: "smc-helper", teamID: team) else {
+                throw CodeSignature.Failure.invalid
+            }
+        }
         let digest = SHA256.hash(data: source).map { String(format: "%02x", $0) }.joined()
         let quoted = "'" + bundledPath.replacingOccurrences(of: "'", with: "'\\''") + "'"
         return [
@@ -189,5 +204,37 @@ final class HelperClient: @unchecked Sendable {
         })
         guard done.wait(timeout: .now() + max(0, deadline.timeIntervalSinceNow)) == .success else { return false }
         return success
+    }
+}
+
+/// Checks of code signatures, for the helper and for updates.
+enum CodeSignature {
+    enum Failure: Error { case invalid }
+
+    /// The team of the running app, or nil for a build that no team signed.
+    static func runningTeamID() -> String? {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &staticCode) == errSecSuccess, let staticCode else { return nil }
+        var information: CFDictionary?
+        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &information) == errSecSuccess else { return nil }
+        return (information as? [String: Any])?[kSecCodeInfoTeamIdentifier as String] as? String
+    }
+
+    /// Whether `url` is signed with a Developer ID or Apple certificate of `teamID`, under `identifier`.
+    static func isValid(_ url: URL, identifier: String, teamID: String) -> Bool {
+        guard identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil,
+              teamID.range(of: #"^[A-Za-z0-9]+$"#, options: .regularExpression) != nil else { return false }
+        let requirementText = "anchor apple generic and identifier \"\(identifier)\" and certificate leaf[subject.OU] = \"\(teamID)\""
+        var requirement: SecRequirement?
+        guard SecRequirementCreateWithString(requirementText as CFString, [], &requirement) == errSecSuccess,
+              let requirement else { return false }
+        var code: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else { return false }
+        let flags = SecCSFlags(rawValue: kSecCSStrictValidate | kSecCSCheckNestedCode | kSecCSCheckAllArchitectures)
+        var errors: Unmanaged<CFError>?
+        defer { errors?.release() }
+        return SecStaticCodeCheckValidityWithErrors(code, flags, requirement, &errors) == errSecSuccess
     }
 }

@@ -12,6 +12,12 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.4.2
+
+- Before it asks for an administrator password, Fanner checks that its helper tool is signed by the same developer as the app. A changed app bundle can no longer get its own program installed with root privileges.
+- Settings files in iCloud Drive larger than 1 MB are not read. Profiles that cannot be saved are logged.
+
+
 ## 2.4.1
 
 - 32 texts, among them Wi-Fi and location conditions, unavailable sensor data and shared login preferences, are now translated into German, French, Spanish and Simplified Chinese. They appeared in English before.

@@ -214,7 +214,12 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
                 var coordinationError: NSError?
                 var contents: Result<Data, Error>?
                 NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: Self.file, error: &coordinationError) { url in
-                    contents = Result { try Data(contentsOf: url) }
+                    contents = Result {
+                        // Settings are a few kilobytes. A huge file is not read into memory.
+                        let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+                        guard size <= 1_000_000 else { throw CloudSyncFailure.unreadable }
+                        return try Data(contentsOf: url)
+                    }
                 }
                 if let coordinationError { throw coordinationError }
                 guard let data = try contents?.get() else { return nil }

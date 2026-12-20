@@ -96,8 +96,10 @@ extension FanViewModel {
 
     func saveProfiles() {
         let defaults = UserDefaults.standard
-        if let encoded = try? JSONEncoder().encode(profiles) {
-            defaults.set(encoded, forKey: "fanProfiles")
+        do {
+            defaults.set(try JSONEncoder().encode(profiles), forKey: "fanProfiles")
+        } catch {
+            Self.controlLog.error("Profiles could not be saved: \(error.localizedDescription, privacy: .public)")
         }
         // Version 2.0 reads its rules from here.
         if let fallback = profiles.last, let encoded = try? JSONEncoder().encode(fallback.rules) {

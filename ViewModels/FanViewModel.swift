@@ -362,8 +362,14 @@ class FanViewModel: ObservableObject {
 
     func authorize() {
         guard !isAuthorizing else { return }
-        guard let command = try? HelperClient.installCommand() else {
-            self.errorMessage = L10n.text("Helper tool ‘smc-helper’ not found. Please verify project compilation.")
+        let command: String
+        do {
+            command = try HelperClient.installCommand()
+        } catch is CodeSignature.Failure {
+            errorMessage = L10n.text("The helper tool in this copy of Fanner is not signed by its developer. Download Fanner again.")
+            return
+        } catch {
+            errorMessage = L10n.text("Helper tool ‘smc-helper’ not found. Please verify project compilation.")
             return
         }
         let escaped = command
