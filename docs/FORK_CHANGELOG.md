@@ -12,6 +12,11 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.2
+
+- Internal: the fan control state is grouped into profile control, manual control and sleep, each with its own tests. Fan behavior is unchanged.
+
+
 ## 2.5.1
 
 - Authorizing removes the privileges of earlier helper versions from the files themselves, so that a hard link to one cannot keep them.

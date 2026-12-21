@@ -173,15 +173,13 @@ class FanViewModel: ObservableObject {
             UserDefaults.standard.set(coolingConfirmationSeconds, forKey: "coolingConfirmationSeconds")
         }
     }
-    private var wasRuleApplied = false
-    private var needsControlReset = false
+    private var profileControl = ProfileControl()
+    private var manualControl = ManualControl()
+    private var sleepState = SleepState()
     /// Kept while the fans slow down after its rule has cleared.
     var drivingSensor: TriggerRule.SensorType?
-    private var lastSetSpeedPercent: Double? = nil
     var response = ThermalController()
     private var sanitizer = TemperatureSanitizer()
-    private var controlRequestPending = false
-    private var manualControlRequested = false
     private var userControlPending = 0
     @Published private(set) var modeFeedback = FanModeFeedback.empty
 
@@ -189,18 +187,7 @@ class FanViewModel: ObservableObject {
         if modeFeedback != FanModeFeedback.empty { modeFeedback = .empty }
     }
     private var pendingUserAction: (() -> Void)?
-    private var modeMismatchCounts: [Int: Int] = [:]
-    /// For a while after Fanner takes a fan from macOS, thermalmonitord can still
-    /// switch it back to automatic, which stops it at these temperatures. Until then a
-    /// single automatic reading of a fan meant to be manual sends the command again.
-    private var takeoverDeadline = Date.distantPast
-    private let takeoverWindow: TimeInterval = 20
-    private var manualTargets: [Int: Int] = [:]
-    private var takeoverReassertions = 0
     private var isHandingOverToManual = false
-    /// Raised when the fans go back to macOS, so that an older manual command finishing
-    /// later cannot bring back its target and reassert it.
-    private var manualGeneration = 0
     private let emergencyBypassPercent = RuleEvaluator.emergencyPercent
     private let releaseToAutoPercent = 0.5
     
@@ -213,7 +200,6 @@ class FanViewModel: ObservableObject {
     private let readStatus: () -> SystemStatusJSON?
     var isProfileControlRunning: Bool { isRulesEngineEnabled && isAuthorized }
     private var isAuthorizing = false
-    private var screensSleeping = false
     private var hasPublishedReading = false
     private var hasCheckedForAbandonedControl = false
 
@@ -235,29 +221,26 @@ class FanViewModel: ObservableObject {
     private var autoFansDuringSleep: Bool {
         UserDefaults.standard.object(forKey: Self.autoFansDuringSleepKey) as? Bool ?? true
     }
-    /// From `willSleep` until `didWake`. Timers can still fire in a dark wake, when a
-    /// command would take the fans from macOS again.
-    private var isSystemSleeping = false
+    /// Fanner set the fans or a command for them is under way.
+    private var holdsFans: Bool { profileControl.isApplied || profileControl.isCommandPending || manualControl.isRequested }
 
     private func returnFansForSleep() {
         guard autoFansDuringSleep else { return }
-        isSystemSleeping = true
-        guard isAuthorized, wasRuleApplied || controlRequestPending || manualControlRequested
-            || live.fans.contains(where: \.isManual) else { return }
+        sleepState.system = true
+        guard isAuthorized, holdsFans || live.fans.contains(where: \.isManual) else { return }
         // macOS waits for this observer before sleeping. Ownership is kept, so that the
         // speeds come back on wake as after a reset by the firmware.
         let success = helper.resetAllSync(timeout: 3)
         Self.controlLog.notice("Returning the fans to macOS for sleep: \(success ? "done" : "failed", privacy: .public)")
-        lastSetSpeedPercent = nil
+        profileControl.lastSetPercent = nil
         // A profile then hands the fans back on wake before it applies them again.
-        if !success && wasRuleApplied { needsControlReset = true }
+        if !success && profileControl.isApplied { profileControl.needsReset = true }
     }
 
     /// `replacement` is the app that an update installs. Its helper has to be the one
     /// installed now, or the kept fans could not be changed until it is authorized.
     func releaseFansBeforeExit(replacingWith replacement: URL? = nil) -> Bool {
-        guard wasRuleApplied || controlRequestPending || manualControlRequested
-            || (isAuthorized && live.fans.contains(where: \.isManual)) else { return true }
+        guard holdsFans || (isAuthorized && live.fans.contains(where: \.isManual)) else { return true }
         let helperStays = replacement.map(HelperClient.installedHelperMatches(app:)) ?? true
         // Commands that already started finish first, so that linked fans do not end up
         // half manual. If they do not finish in time, macOS gets the fans back instead.
@@ -269,11 +252,9 @@ class FanViewModel: ObservableObject {
         // Normally a fraction of a second. The limit covers the handover that an
         // interrupted speed change can leave behind on Apple Silicon.
         guard isAuthorized, helper.resetAllSync(timeout: 8) else { return false }
-        wasRuleApplied = false
-        needsControlReset = false
-        manualControlRequested = false
-        controlRequestPending = false
-        lastSetSpeedPercent = nil
+        // The command that was running is gone with the reset.
+        profileControl = ProfileControl()
+        manualControl.isRequested = false
         response.resetRuleResponse()
         return true
     }
@@ -282,16 +263,16 @@ class FanViewModel: ObservableObject {
     /// that the rules, or the release to macOS, apply to them. These are fans left behind
     /// by a crash, and manual speeds that were set before profile control was turned on.
     private func adoptManualFans(_ fans: [FanJSON]) {
-        guard isAuthorized, !controlRequestPending, !fans.isEmpty else { return }
+        guard isAuthorized, !profileControl.isCommandPending, !fans.isEmpty else { return }
         let isFirstReading = !hasCheckedForAbandonedControl
         hasCheckedForAbandonedControl = true
         if isFirstReading, !isRulesEngineEnabled, keepsFanSpeedsOnQuit, fans.contains(where: \.isManual) {
             // Kept on purpose when the app last quit: they are the user's manual speeds.
-            manualControlRequested = true
-            for fan in fans where fan.isManual { manualTargets[fan.id] = fan.targetSpeed }
+            manualControl.isRequested = true
+            for fan in fans where fan.isManual { manualControl.targets[fan.id] = fan.targetSpeed }
             return
         }
-        if isRulesEngineEnabled || isFirstReading, fans.contains(where: \.isManual) { wasRuleApplied = true }
+        if isRulesEngineEnabled || isFirstReading, fans.contains(where: \.isManual) { profileControl.isApplied = true }
     }
 
     /// Tests pass a stand-in helper and readings, and start no timer.
@@ -312,7 +293,7 @@ class FanViewModel: ObservableObject {
         }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange,
                                                object: nil, queue: .main) { [weak self] _ in
-            guard let self, !self.screensSleeping else { return }
+            guard let self, !self.sleepState.displays else { return }
             self.smcQueue.async { self.powerNeedsRefresh = true }
             self.updateStatus()
         }
@@ -322,11 +303,11 @@ class FanViewModel: ObservableObject {
         }
         workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.isSystemSleeping = false
+            self.sleepState.system = false
             // screensDidWake can arrive later. Until then a profile for awake displays
             // would not match, and the fans would go to macOS for a moment.
             self.setScreensSleeping(CGDisplayIsAsleep(CGMainDisplayID()) != 0)
-            self.lastSetSpeedPercent = nil
+            self.profileControl.lastSetPercent = nil
             self.readingGeneration += 1
             self.live.temperatures.removeAll()
             self.response.resetRuleResponse()
@@ -334,8 +315,8 @@ class FanViewModel: ObservableObject {
             self.contextMonitor.reset()
             self.smcQueue.async { self.smc.refreshAfterWake(); self.powerNeedsRefresh = true }
             // Firmware may return manual fans to macOS during sleep; restore them.
-            if !self.manualTargets.isEmpty { self.beginTakeover() }
-            self.modeMismatchCounts.removeAll()
+            if !self.manualControl.targets.isEmpty { self.manualControl.beginTakeover() }
+            self.profileControl.modeMismatchCounts.removeAll()
             self.updateStatus()
         }
         workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
@@ -355,8 +336,8 @@ class FanViewModel: ObservableObject {
     
     private func setScreensSleeping(_ asleep: Bool) {
         // Firmware may have returned manual fans to macOS while the displays slept.
-        if screensSleeping && !asleep && !manualTargets.isEmpty { beginTakeover() }
-        screensSleeping = asleep
+        if sleepState.displays && !asleep && !manualControl.targets.isEmpty { manualControl.beginTakeover() }
+        sleepState.displays = asleep
         if powerConditions.isAsleep != asleep {
             powerConditions.isAsleep = asleep
             updateActiveProfile()
@@ -436,11 +417,11 @@ class FanViewModel: ObservableObject {
 
     private var refreshPolicy: RefreshPolicy {
         RefreshPolicy(power: powerConditions, visible: isInterfaceVisible, active: NSApp?.isActive == true,
-                      asleep: screensSleeping, profileEnabled: isProfileControlRunning && live.availability != .fanless,
+                      asleep: sleepState.displays, profileEnabled: isProfileControlRunning && live.availability != .fanless,
                       controlling: isProfileControlRunning && live.availability != .fanless && activeProfile?.mode != .system,
-                      manual: manualControlRequested || live.fans.contains(where: \.isManual),
-                      pending: modeFeedback.isSettling || wasRuleApplied || controlRequestPending || userControlPending > 0 ||
-                          pendingUserAction != nil || needsControlReset)
+                      manual: manualControl.isRequested || live.fans.contains(where: \.isManual),
+                      pending: modeFeedback.isSettling || profileControl.isApplied || profileControl.isCommandPending || userControlPending > 0 ||
+                          pendingUserAction != nil || profileControl.needsReset)
     }
 
     /// An open menu shows a snapshot, so it need not accelerate background polling.
@@ -499,7 +480,7 @@ class FanViewModel: ObservableObject {
     }
 
     private func publishLiveReading(force: Bool = true) {
-        guard !isMenuOpen, !screensSleeping else { return }
+        guard !isMenuOpen, !sleepState.displays else { return }
         let now = ProcessInfo.processInfo.systemUptime
         guard force || refreshPolicy.shouldPublish(elapsed: now - lastDisplayUpdate,
                                                    old: windowReadings.value.fans, new: live.fans) else { return }
@@ -533,7 +514,7 @@ class FanViewModel: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.isStatusUpdateInProgress = false
-                conditions.isAsleep = self.screensSleeping
+                conditions.isAsleep = self.sleepState.displays
                 guard generation == self.readingGeneration else { self.updateStatus(); return }
                 let powerChanged = conditions != self.powerConditions
                 if powerChanged {
@@ -565,19 +546,15 @@ class FanViewModel: ObservableObject {
             live = reading
             let available = !reading.fans.isEmpty
             if hasFans != available { hasFans = available }
-            if !screensSleeping { menuReadings.update(reading) }
+            if !sleepState.displays { menuReadings.update(reading) }
         }
-        if !screensSleeping && (changed || powerChanged) { liveDidChange.send() }
-        if wasRuleApplied {
-            for fan in reading.fans {
-                modeMismatchCounts[fan.id] = fan.isManual ? 0 : modeMismatchCounts[fan.id, default: 0] + 1
-                let threshold = Date() < takeoverDeadline ? 1 : 3
-                if modeMismatchCounts[fan.id, default: 0] >= threshold { lastSetSpeedPercent = nil }
-            }
+        if !sleepState.displays && (changed || powerChanged) { liveDidChange.send() }
+        if profileControl.isApplied {
+            profileControl.recordModes(of: reading.fans, duringTakeover: manualControl.isTakingOver())
         }
         let reasserted = reassertManualFans(status.fans)
         if !reasserted, userControlPending == 0, !status.fans.isEmpty, !status.fans.contains(where: \.isManual) {
-            manualControlRequested = false
+            manualControl.isRequested = false
         }
         adoptManualFans(status.fans)
         contextMonitor.refresh(profiles: profiles, automatic: isProfileControlRunning && pinnedProfileID == nil && hasFans)
@@ -596,25 +573,25 @@ class FanViewModel: ObservableObject {
             if let request { modeFeedback.completed(fanId, request: request, success: false) }
             return
         }
-        if mode == 1 { manualControlRequested = true }
+        if mode == 1 { manualControl.isRequested = true }
         userControlPending += 1
         readingGeneration += 1
         restartPollingIfNeeded()
-        let generation = manualGeneration
+        let generation = manualControl.generation
         helper.set(fan: fanId, mode: mode, speed: speed) { [weak self] success in
             guard let self else { return }
             self.userControlPending -= 1
-            if generation != self.manualGeneration {
+            if generation != self.manualControl.generation {
                 // The fans went back to macOS after this command was sent.
             } else if success, mode == 1, let speed {
                 // Every change from automatic to manual is a new takeover, also for a fan
                 // that was manual before and that macOS took back since.
                 let wasManual = self.live.fans.first { $0.id == fanId }?.isManual ?? false
                 // A reassertion stays inside its window, so its limit holds.
-                if !reassertion, self.manualTargets[fanId] == nil || !wasManual { self.beginTakeover() }
-                self.manualTargets[fanId] = speed
+                if !reassertion, self.manualControl.targets[fanId] == nil || !wasManual { self.manualControl.beginTakeover() }
+                self.manualControl.targets[fanId] = speed
             } else if mode == 0 {
-                self.manualTargets[fanId] = nil
+                self.manualControl.targets[fanId] = nil
             }
             self.readingGeneration += 1
             if let request {
@@ -634,7 +611,7 @@ class FanViewModel: ObservableObject {
         hasCheckedForAbandonedControl = true
         // The helper coalesces writes by fan. Only a global action or the start
         // of a profile handoff should discard pending writes for other fans.
-        let handsOver = keepsManual && wasRuleApplied && !controlRequestPending
+        let handsOver = keepsManual && profileControl.isApplied && !profileControl.isCommandPending
         if feedback == .empty || isRulesEngineEnabled { helper.cancelPending() }
         isHandingOverToManual = handsOver
         if isRulesEngineEnabled { isRulesEngineEnabled = false }
@@ -646,7 +623,7 @@ class FanViewModel: ObservableObject {
             forgetRuleControl()
             pendingUserAction = nil
             action()
-        } else if wasRuleApplied || controlRequestPending {
+        } else if profileControl.isApplied || profileControl.isCommandPending {
             releaseRuleControl()
         } else {
             pendingUserAction = nil
@@ -713,12 +690,12 @@ class FanViewModel: ObservableObject {
     }
 
     private func resetUserFans() {
-        endManualTakeover()
+        manualControl.end()
         helper.reset { [weak self] success in
             DispatchQueue.main.async {
                 if success {
-                    self?.endManualTakeover()
-                    self?.manualControlRequested = false
+                    self?.manualControl.end()
+                    self?.manualControl.isRequested = false
                     self?.restartPollingIfNeeded()
                     self?.updateStatus()
                 }
@@ -739,17 +716,17 @@ class FanViewModel: ObservableObject {
 
     /// `line` names the caller in the log, to explain why macOS got the fans back.
     private func releaseRuleControl(line: Int = #line) {
-        guard wasRuleApplied, !controlRequestPending else { return }
+        guard profileControl.isApplied, !profileControl.isCommandPending else { return }
         Self.controlLog.notice("Releasing fans to macOS from line \(line, privacy: .public)")
-        controlRequestPending = true
+        profileControl.isCommandPending = true
         helper.reset { [weak self] success in
             DispatchQueue.main.async {
                 guard let self else { return }
-                self.controlRequestPending = false
+                self.profileControl.isCommandPending = false
                 if success {
                     self.forgetRuleControl()
-                    self.manualControlRequested = false
-                    self.endManualTakeover()
+                    self.manualControl.isRequested = false
+                    self.manualControl.end()
                     let action = self.pendingUserAction
                     self.pendingUserAction = nil
                     action?()
@@ -763,12 +740,9 @@ class FanViewModel: ObservableObject {
 
     /// Profile ownership ends; the fans keep whatever mode they have.
     private func forgetRuleControl() {
-        wasRuleApplied = false
-        needsControlReset = false
+        profileControl.forget()
         drivingSensor = nil
-        lastSetSpeedPercent = nil
         response.resetRuleResponse()
-        modeMismatchCounts.removeAll()
     }
 
     /// Average actual speed of the fans, as a percentage of their range.
@@ -781,38 +755,25 @@ class FanViewModel: ObservableObject {
         return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
     }
 
-    private func endManualTakeover() {
-        manualGeneration += 1
-        manualTargets.removeAll()
-        takeoverDeadline = .distantPast
-    }
-
-    private func beginTakeover() {
-        takeoverDeadline = Date().addingTimeInterval(takeoverWindow)
-        takeoverReassertions = 0
-    }
 
     /// Sends a manual command again when macOS took the fan back during a takeover.
     /// Returns whether it did, so the manual request is not given up meanwhile.
     private func reassertManualFans(_ fans: [FanJSON]) -> Bool {
-        guard isAuthorized, !isSystemSleeping, !isRulesEngineEnabled, !wasRuleApplied, userControlPending == 0,
-              pendingUserAction == nil, Date() < takeoverDeadline, takeoverReassertions < 5 else { return false }
-        let lost = fans.filter { !$0.isManual && manualTargets[$0.id] != nil }
+        guard isAuthorized, !sleepState.system, !isRulesEngineEnabled, !profileControl.isApplied, userControlPending == 0,
+              pendingUserAction == nil else { return false }
+        let lost = manualControl.reassertion(for: fans)
         guard !lost.isEmpty else { return false }
-        takeoverReassertions += 1
         Self.controlLog.notice("macOS took back \(lost.count, privacy: .public) fan(s) during a takeover; sending manual again")
-        for fan in lost {
-            if let speed = manualTargets[fan.id] { setFanMode(fanId: fan.id, mode: 1, speed: speed, reassertion: true) }
-        }
+        for (fan, speed) in lost { setFanMode(fanId: fan, mode: 1, speed: speed, reassertion: true) }
         return true
     }
 
     private func applyRuleControl(_ percent: Double) {
-        guard !controlRequestPending, !live.fans.isEmpty else { return }
-        controlRequestPending = true
-        if !wasRuleApplied { beginTakeover() }
+        guard !profileControl.isCommandPending, !live.fans.isEmpty else { return }
+        profileControl.isCommandPending = true
+        if !profileControl.isApplied { manualControl.beginTakeover() }
         // Keep ownership even after a partial failure, so a later tick can reset it.
-        wasRuleApplied = true
+        profileControl.isApplied = true
         var remaining = live.fans.count
         var allSucceeded = true
         for fan in live.fans {
@@ -823,12 +784,12 @@ class FanViewModel: ObservableObject {
                     allSucceeded = allSucceeded && success
                     remaining -= 1
                     if remaining == 0 {
-                        self.controlRequestPending = false
-                        self.lastSetSpeedPercent = allSucceeded && self.isRulesEngineEnabled ? percent : nil
-                        if allSucceeded { self.modeMismatchCounts.removeAll() }
+                        self.profileControl.isCommandPending = false
+                        self.profileControl.lastSetPercent = allSucceeded && self.isRulesEngineEnabled ? percent : nil
+                        if allSucceeded { self.profileControl.modeMismatchCounts.removeAll() }
                         else {
                             Self.controlLog.error("A fan command of the profile failed")
-                            self.needsControlReset = true
+                            self.profileControl.needsReset = true
                             self.releaseRuleControl()
                         }
                     }
@@ -838,14 +799,14 @@ class FanViewModel: ObservableObject {
     }
 
     func evaluateRules() {
-        guard isAuthorized, !isSystemSleeping else { return }
-        if needsControlReset { releaseRuleControl(); return }
+        guard isAuthorized, !sleepState.system else { return }
+        if profileControl.needsReset { releaseRuleControl(); return }
         guard isRulesEngineEnabled else {
             if activeRuleID != nil { activeRuleID = nil }
             releaseRuleControl()
             return
         }
-        guard !controlRequestPending else { return }
+        guard !profileControl.isCommandPending else { return }
         if activeProfile?.mode == .system {
             if activeRuleID != nil { activeRuleID = nil }
             releaseRuleControl()
@@ -873,7 +834,7 @@ class FanViewModel: ObservableObject {
             RuleEvaluator.mustRelease(drivingSensor: $0, temperatures: live.temperatures,
                                       hasDemand: decision != nil)
         } ?? (activeProfile?.mode == .fixed && live.temperatures.hottest == nil)
-        if wasRuleApplied, mustRelease {
+        if profileControl.isApplied, mustRelease {
             releaseRuleControl()
             return
         }
@@ -887,16 +848,16 @@ class FanViewModel: ObservableObject {
 
         var desiredPercent = decision?.percent ?? 0.0
         // Also while the fans slow down after the last rule has cleared.
-        if wasRuleApplied, let hottest = live.temperatures.hottest,
+        if profileControl.isApplied, let hottest = live.temperatures.hottest,
            hottest >= RuleEvaluator.fixedSpeedProtectionTemperature { desiredPercent = 100 }
-        if desiredPercent == 0, !wasRuleApplied {
+        if desiredPercent == 0, !profileControl.isApplied {
             // macOS is in control. Starting the rate limiter from 0% at the first request
             // would slow down fans that macOS has already sped up.
             response.resetRuleResponse()
             return
         }
         let now = Date()
-        if !wasRuleApplied, response.filteredRuleTargetPercent == nil,
+        if !profileControl.isApplied, response.filteredRuleTargetPercent == nil,
            let current = currentFanPercent(), current > desiredPercent {
             // Taking over fans that run faster than the profile asks: slow them down at
             // the configured rate instead of at once. A higher demand still applies at once.
@@ -910,14 +871,14 @@ class FanViewModel: ObservableObject {
         // yield control back to macOS instead of switching to Auto abruptly.
         if desiredPercent > 0.0 || filteredPercent > releaseToAutoPercent {
             let requiresEmergencyIncrease = stabilizedPercent >= emergencyBypassPercent
-                && (lastSetSpeedPercent == nil || filteredPercent > lastSetSpeedPercent!)
-            if !wasRuleApplied ||
-                lastSetSpeedPercent == nil ||
+                && (profileControl.lastSetPercent == nil || filteredPercent > profileControl.lastSetPercent!)
+            if !profileControl.isApplied ||
+                profileControl.lastSetPercent == nil ||
                 requiresEmergencyIncrease ||
-                abs(filteredPercent - lastSetSpeedPercent!) >= 0.1 {
+                abs(filteredPercent - profileControl.lastSetPercent!) >= 0.1 {
                 applyRuleControl(filteredPercent)
             }
-        } else if wasRuleApplied {
+        } else if profileControl.isApplied {
             releaseRuleControl()
         }
     }

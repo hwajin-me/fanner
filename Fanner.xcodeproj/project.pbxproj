@@ -44,10 +44,12 @@
 		509CDC14D66889966247EED5 /* PowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05BC51503072B892C207A65 /* PowerTests.swift */; };
 		50B73E908D5953E04A184A68 /* FanArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF54EAF70286E6F711839F7D /* FanArtwork.swift */; };
 		522CCEDBBEAAC48387574A05 /* TriggerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD37614FD47059708BC3519 /* TriggerRule.swift */; };
+		5CB4FD9211131D3991B873C0 /* FanControlState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C56D5255DA8FB3DF1F373B7 /* FanControlState.swift */; };
 		5D2C42952A0D312FA8DD0A51 /* TriggerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD37614FD47059708BC3519 /* TriggerRule.swift */; };
 		5E98DBD977BA0F0D3EB5F9FB /* SettingsSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9449A58980B19AAE89A90885 /* SettingsSnapshot.swift */; };
 		60B1429430EABBCF726FF7A2 /* FanProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 856E1351D6703638FA943973 /* FanProfile.swift */; };
 		61E7113488ADE1FB8510E3BC /* TempRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41178B6E6D4D36EA1E9CDEB /* TempRecord.swift */; };
+		626AD5F4E052E5863EE87734 /* FanControlStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18EA3EC6E409D005A070EBC /* FanControlStateTests.swift */; };
 		66845BD00F47E648345A7C9F /* AppPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08104AFD36E246C67FF88AA1 /* AppPage.swift */; };
 		6695573869FFEBAFE72DC57C /* ThermalController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E94A5A38EF27805F3AA6F78 /* ThermalController.swift */; };
 		69221A4E1BC850E04BC18E4B /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7FFD189B02C338A3FA10892 /* main.swift */; };
@@ -71,6 +73,7 @@
 		8E944C59319FEDC0B7985938 /* MenuBarSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5570B62ADF12D3C325CB0F7 /* MenuBarSettingsView.swift */; };
 		8EB411C578509CFC8FC7E9A8 /* UpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74FCA0BBB282E19134E7B83F /* UpdateController.swift */; };
 		904B72891B0C5A7489CEEC3D /* FanSpeedRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00E9AA9BA6D8EEDD9179A742 /* FanSpeedRequest.swift */; };
+		90FDE7F233A0FAB68EABD684 /* FanControlState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C56D5255DA8FB3DF1F373B7 /* FanControlState.swift */; };
 		9110E06FAB18FA0DB93D3E2C /* AppPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08104AFD36E246C67FF88AA1 /* AppPage.swift */; };
 		918C208FD206A9A9E94DA33D /* MenuContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD661597D3B90B6E70F3EF9 /* MenuContent.swift */; };
 		91A6AF991B755B3008ACF664 /* AppQuit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C54E49A156F2EBF773FAE8 /* AppQuit.swift */; };
@@ -80,6 +83,7 @@
 		92BF05EC751B1BCA1D2954EC /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E462AA99BEE1A5CB6DFFFE /* DesignSystem.swift */; };
 		938A45148A37ADFA5F9E5F5F /* DashboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 058480F33F5EAA7177D6866E /* DashboardTests.swift */; };
 		946CD28581E29C64642C6FA8 /* PowerConditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250BFA71FF6FF14F38CE1826 /* PowerConditions.swift */; };
+		949F8C2721D63F48039AEAED /* FanControlState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C56D5255DA8FB3DF1F373B7 /* FanControlState.swift */; };
 		94D540A8EEFE130F41D9FEFE /* TriggerRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BD37614FD47059708BC3519 /* TriggerRule.swift */; };
 		94F95A5956348369ED07A196 /* AppUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773F469E49D0127EDCC35DF2 /* AppUpdate.swift */; };
 		989E2C3ADAF36DF8C1C1AA37 /* FanViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21389C73E61DC5A29D9794E7 /* FanViewModel.swift */; };
@@ -208,6 +212,7 @@
 		39B1FEDB65FE6EA66E92B819 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3A2BD2B08BB93333C958BF07 /* update-cask.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "update-cask.sh"; sourceTree = "<group>"; };
 		3B44F9E005A360652613ECEE /* thermal-load */ = {isa = PBXFileReference; includeInIndex = 0; path = "thermal-load"; sourceTree = BUILT_PRODUCTS_DIR; };
+		3C56D5255DA8FB3DF1F373B7 /* FanControlState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControlState.swift; sourceTree = "<group>"; };
 		3D3419F80C2C3BD4A29ADAAE /* SMC.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SMC.swift; sourceTree = "<group>"; };
 		3E6A87067A362E5742ABE805 /* build.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = build.sh; sourceTree = "<group>"; };
 		40FA918C85DF7052470F7494 /* smc-helper */ = {isa = PBXFileReference; includeInIndex = 0; path = "smc-helper"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -254,6 +259,7 @@
 		C5570B62ADF12D3C325CB0F7 /* MenuBarSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsView.swift; sourceTree = "<group>"; };
 		CEBD4346BD76B28C112399E1 /* update-tests */ = {isa = PBXFileReference; includeInIndex = 0; path = "update-tests"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0BAE624C0D20646BAADD307 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		D18EA3EC6E409D005A070EBC /* FanControlStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControlStateTests.swift; sourceTree = "<group>"; };
 		DBD0688AF019BD025546502A /* test.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = test.sh; sourceTree = "<group>"; };
 		DBD6C5A40EF8BBC32ED647FC /* release.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = release.sh; sourceTree = "<group>"; };
 		DFCABE558614DBCEAF68CDEA /* RefreshPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefreshPolicy.swift; sourceTree = "<group>"; };
@@ -332,6 +338,7 @@
 		51CFEF8F29D50C3016434B45 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				D18EA3EC6E409D005A070EBC /* FanControlStateTests.swift */,
 				AA6271773949F9A046F127EC /* FannerTests.swift */,
 				E6938D23CCA7C94F2A935FDA /* FanSpeedTests.swift */,
 				5E490CB6849739026C61595C /* SleepWakeTests.swift */,
@@ -447,6 +454,7 @@
 			isa = PBXGroup;
 			children = (
 				08104AFD36E246C67FF88AA1 /* AppPage.swift */,
+				3C56D5255DA8FB3DF1F373B7 /* FanControlState.swift */,
 				E406DD846CE3D35E4B4446C1 /* FanModeFeedback.swift */,
 				856E1351D6703638FA943973 /* FanProfile.swift */,
 				00E9AA9BA6D8EEDD9179A742 /* FanSpeedRequest.swift */,
@@ -741,6 +749,7 @@
 				92BF05EC751B1BCA1D2954EC /* DesignSystem.swift in Sources */,
 				03FF2844727039CB8C5CC652 /* FanArtwork.swift in Sources */,
 				CF2D88D0F48F92DA4DF73C33 /* FanControlRow.swift in Sources */,
+				949F8C2721D63F48039AEAED /* FanControlState.swift in Sources */,
 				6ED2E33812AA4303FB962E89 /* FanCurveEditor.swift in Sources */,
 				CC2645F4A509E8F953FDFC05 /* FanGauge.swift in Sources */,
 				A819989A7583E5BEA0510266 /* FanModeFeedback.swift in Sources */,
@@ -812,6 +821,7 @@
 				C62EFAD8496FD84D8299BB89 /* DesignSystem.swift in Sources */,
 				50B73E908D5953E04A184A68 /* FanArtwork.swift in Sources */,
 				AD0C7BB3AB808352DBFD6023 /* FanControlRow.swift in Sources */,
+				90FDE7F233A0FAB68EABD684 /* FanControlState.swift in Sources */,
 				DEC206C9749E1485C9259315 /* FanCurveEditor.swift in Sources */,
 				DC7D324371E1C9CBADFBBBA6 /* FanGauge.swift in Sources */,
 				12E33AD0A9A9DEB422CF377C /* FanModeFeedback.swift in Sources */,
@@ -888,6 +898,8 @@
 			files = (
 				66845BD00F47E648345A7C9F /* AppPage.swift in Sources */,
 				19F219BFA227F60B1037B3EB /* AppUpdate.swift in Sources */,
+				5CB4FD9211131D3991B873C0 /* FanControlState.swift in Sources */,
+				626AD5F4E052E5863EE87734 /* FanControlStateTests.swift in Sources */,
 				C75E8224907EA504BFE5CE96 /* FanModeFeedback.swift in Sources */,
 				B7F7F838BD257F5D4EA125D9 /* FanProfile.swift in Sources */,
 				904B72891B0C5A7489CEEC3D /* FanSpeedRequest.swift in Sources */,
