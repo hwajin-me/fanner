@@ -60,7 +60,7 @@ struct RulesEngineView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Control fans with profiles")
                     .font(.headline)
-                Text("The first enabled profile whose conditions are met controls the fans.")
+                Text("The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

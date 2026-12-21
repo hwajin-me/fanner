@@ -30,7 +30,17 @@ check(read.snapshot == a && read.modified == date, "document round trip")
 read.snapshot.apply(to: second)
 check(SettingsSnapshot(defaults: second) == a, "applied settings match, whatever the JSON key order")
 check(second.object(forKey: "menuBarColor") == nil, "a value that is absent returns to its default")
-check(!second.bool(forKey: "isRulesEngineEnabled"), "profile control follows shared settings")
+check(second.bool(forKey: "isRulesEngineEnabled"), "profile control stays as set on each Mac")
+var onHere = SettingsSnapshot(defaults: first)
+first.set(!first.bool(forKey: "isRulesEngineEnabled"), forKey: "isRulesEngineEnabled")
+check(SettingsSnapshot(defaults: first) == onHere, "profile control alone is no change to sync")
+first.removeObject(forKey: "isRulesEngineEnabled")
+first.set(true, forKey: "isRulesEngineEnabled")
+onHere = SettingsSnapshot(defaults: first)
+let forOlderMacs = try JSONSerialization.jsonObject(with: onHere.encode(modified: date)) as? [String: Any]
+check((forOlderMacs?["settings"] as? [String: Any])?["isRulesEngineEnabled"] as? Bool == true,
+      "older versions still find profile control in the document")
+first.removeObject(forKey: "isRulesEngineEnabled")
 
 /// The smallest valid profile list, for documents that test other keys.
 let profiles = #""fanProfiles":[{"id":"\#(FanProfile.defaultID)","name":"Quiet","rules":[]}]"#
@@ -92,7 +102,7 @@ let restored = try JSONDecoder().decode([FanProfile].self, from: second.data(for
 check(restored.first == shared && SettingsSnapshot(defaults: second) == full, "shared SSID, coordinates, radius and settings")
 check(second.string(forKey: "pinnedProfile") == shared.id.uuidString &&
       second.string(forKey: "temperatureHistoryDisplayWindow") == "twelveHours" &&
-      ["linkedFans","isRulesEngineEnabled","checksForUpdates","runInAccessoryMode","startAtLogin","showGPUHistory"].allSatisfy { second.bool(forKey: $0) },
+      ["linkedFans","checksForUpdates","runInAccessoryMode","startAtLogin","showGPUHistory"].allSatisfy { second.bool(forKey: $0) },
       "sync profile selection and app preferences")
 high.snapshot.apply(to: second)
 check(second.bool(forKey: "isRulesEngineEnabled"), "v1 migration preserves previously local preferences")

@@ -12,6 +12,11 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.6.1
+
+- **Control fans with profiles** is set on each Mac and no longer synced, so that one Mac can follow its profiles while another leaves the fans to macOS. The value is still written for Macs with older versions, which keep reading it.
+
+
 ## 2.6.0
 
 - Profiles for one Mac: the new **Mac** condition limits a profile to this Mac or to another Mac that syncs, for example a closed-lid profile for a desk Mac and a battery profile for a MacBook. Other Macs keep it in their list but never use it, and a pin for it on one Mac means automatic on the others.

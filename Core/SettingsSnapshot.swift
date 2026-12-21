@@ -33,6 +33,10 @@ struct SettingsSnapshot: Equatable {
         "menuBarShowsCPUTemp", "menuBarShowsGPUTemp", "menuBarShowsBatteryTemp", "autoFansDuringSleep"
     ]
     static let keys = jsonKeys.union(numberRanges.keys).union(textKeys).union(flagKeys)
+    /// Set on each Mac. Still written, since versions before 2.6.1 apply them and would
+    /// otherwise turn profile control off; this version ignores them when it compares or
+    /// applies settings.
+    static let perMacKeys: Set<String> = ["isRulesEngineEnabled"]
 
     enum Failure: Error { case unreadable, newerVersion }
 
@@ -41,8 +45,10 @@ struct SettingsSnapshot: Equatable {
     private(set) var settings: [String: Any]
 
     static func == (left: Self, right: Self) -> Bool {
-        NSDictionary(dictionary: left.settings).isEqual(to: right.settings)
+        NSDictionary(dictionary: left.shared).isEqual(to: right.shared)
     }
+
+    private var shared: [String: Any] { settings.filter { !Self.perMacKeys.contains($0.key) } }
 
     init(defaults: UserDefaults) {
         settings = [:]
@@ -128,7 +134,7 @@ struct SettingsSnapshot: Equatable {
     }
 
     func apply(to defaults: UserDefaults) {
-        for key in Self.keys {
+        for key in Self.keys.subtracting(Self.perMacKeys) {
             if Self.keysAddedInVersion.contains(where: { $0.key > documentVersion && $0.value.contains(key) }) { continue }
             switch settings[key] {
             case nil: defaults.removeObject(forKey: key)

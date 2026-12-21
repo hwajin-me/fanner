@@ -183,7 +183,7 @@
 "The disk image does not contain Fanner.app." = "La imagen de disco no contiene Fanner.app.";
 "The downloaded app is not newer than this version." = "La app descargada no es más reciente que esta versión.";
 "The fan spins and the dot blinks faster as fan speed rises. Both rest while the fans are stopped." = "El ventilador gira y el punto parpadea más rápido a medida que sube la velocidad. Ambos se detienen cuando los ventiladores están parados.";
-"The first enabled profile whose conditions are met controls the fans." = "El primer perfil activado cuyas condiciones se cumplen controla los ventiladores.";
+"The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac." = "El primer perfil activado cuyas condiciones se cumplen controla los ventiladores. Este interruptor se ajusta en cada Mac.";
 "The order of the rules does not change the result." = "El orden de las reglas no cambia el resultado.";
 "The update checksum did not match." = "La suma de comprobación de la actualización no coincidía.";
 "The update disk image could not be mounted or ejected." = "No se pudo montar ni expulsar la imagen de disco de la actualización.";
@@ -258,7 +258,7 @@
 "Allow location access in System Settings → Privacy & Security → Location Services." = "Permite el acceso a la ubicación en Ajustes del Sistema → Privacidad y seguridad → Localización.";
 "Location unavailable. Try again." = "Ubicación no disponible. Inténtalo de nuevo.";
 "Menu bar fan style" = "Estilo del ventilador en la barra de menús";
-"Syncs settings, profile control, saved Wi-Fi names and locations in iCloud Drive. Permissions stay on each Mac." = "Sincroniza los ajustes, el control por perfiles y los nombres de Wi-Fi y lugares guardados en iCloud Drive. Los permisos se mantienen en cada Mac.";
+"Syncs settings, profiles, saved Wi-Fi names and locations in iCloud Drive. Profile control and permissions stay on each Mac." = "Sincroniza los ajustes, los perfiles y los nombres de Wi-Fi y lugares guardados en iCloud Drive. El control por perfiles y los permisos se mantienen en cada Mac.";
 "Wi-Fi network unavailable" = "Red Wi-Fi no disponible";
 "Checking Wi-Fi…" = "Comprobando Wi-Fi…";
 "Temperature in °C" = "Temperatura en °C";

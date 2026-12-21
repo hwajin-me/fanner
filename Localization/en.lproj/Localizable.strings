@@ -183,7 +183,7 @@
 "The disk image does not contain Fanner.app." = "The disk image does not contain Fanner.app.";
 "The downloaded app is not newer than this version." = "The downloaded app is not newer than this version.";
 "The fan spins and the dot blinks faster as fan speed rises. Both rest while the fans are stopped." = "The fan spins and the dot blinks faster as fan speed rises. Both rest while the fans are stopped.";
-"The first enabled profile whose conditions are met controls the fans." = "The first enabled profile whose conditions are met controls the fans.";
+"The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac." = "The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac.";
 "The order of the rules does not change the result." = "The order of the rules does not change the result.";
 "The update checksum did not match." = "The update checksum did not match.";
 "The update disk image could not be mounted or ejected." = "The update disk image could not be mounted or ejected.";
@@ -258,7 +258,7 @@
 "Allow location access in System Settings → Privacy & Security → Location Services." = "Allow location access in System Settings → Privacy & Security → Location Services.";
 "Location unavailable. Try again." = "Location unavailable. Try again.";
 "Menu bar fan style" = "Menu bar fan style";
-"Syncs settings, profile control, saved Wi-Fi names and locations in iCloud Drive. Permissions stay on each Mac." = "Syncs settings, profile control, saved Wi-Fi names and locations in iCloud Drive. Permissions stay on each Mac.";
+"Syncs settings, profiles, saved Wi-Fi names and locations in iCloud Drive. Profile control and permissions stay on each Mac." = "Syncs settings, profiles, saved Wi-Fi names and locations in iCloud Drive. Profile control and permissions stay on each Mac.";
 "Wi-Fi network unavailable" = "Wi-Fi network unavailable";
 "Checking Wi-Fi…" = "Checking Wi-Fi…";
 "Temperature in °C" = "Temperature in °C";

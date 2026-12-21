@@ -183,7 +183,7 @@
 "The disk image does not contain Fanner.app." = "Das Disk-Image enthält nicht Fanner.app.";
 "The downloaded app is not newer than this version." = "Die geladene App ist nicht neuer als diese Version.";
 "The fan spins and the dot blinks faster as fan speed rises. Both rest while the fans are stopped." = "Der Lüfter dreht sich und der Punkt blinkt schneller, wenn die Drehzahl steigt. Beide ruhen, solange die Lüfter stehen.";
-"The first enabled profile whose conditions are met controls the fans." = "Das erste aktivierte Profil, dessen Bedingungen zutreffen, steuert die Lüfter.";
+"The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac." = "Das erste aktivierte Profil, dessen Bedingungen zutreffen, steuert die Lüfter. Dieser Schalter gilt für jeden Mac einzeln.";
 "The order of the rules does not change the result." = "Die Reihenfolge der Regeln ändert das Ergebnis nicht.";
 "The update checksum did not match." = "Die Prüfsumme des Updates stimmte nicht überein.";
 "The update disk image could not be mounted or ejected." = "Das Update-Disk-Image konnte nicht eingebunden oder ausgeworfen werden.";
@@ -258,7 +258,7 @@
 "Allow location access in System Settings → Privacy & Security → Location Services." = "Erlaube den Standortzugriff in den Systemeinstellungen → Datenschutz & Sicherheit → Ortungsdienste.";
 "Location unavailable. Try again." = "Standort nicht verfügbar. Versuche es erneut.";
 "Menu bar fan style" = "Lüfterstil in der Menüleiste";
-"Syncs settings, profile control, saved Wi-Fi names and locations in iCloud Drive. Permissions stay on each Mac." = "Synchronisiert Einstellungen, Profilsteuerung, gesicherte WLAN-Namen und Orte über iCloud Drive. Berechtigungen bleiben auf jedem Mac.";
+"Syncs settings, profiles, saved Wi-Fi names and locations in iCloud Drive. Profile control and permissions stay on each Mac." = "Synchronisiert Einstellungen, Profile, gesicherte WLAN-Namen und Orte über iCloud Drive. Profilsteuerung und Berechtigungen bleiben auf jedem Mac.";
 "Wi-Fi network unavailable" = "WLAN-Netzwerk nicht verfügbar";
 "Checking Wi-Fi…" = "WLAN wird geprüft …";
 "Temperature in °C" = "Temperatur in °C";

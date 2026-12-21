@@ -184,7 +184,7 @@
 "The disk image does not contain Fanner.app." = "磁盘映像中不包含 Fanner.app。";
 "The downloaded app is not newer than this version." = "下载的 App 并不比当前版本新。";
 "The fan spins and the dot blinks faster as fan speed rises. Both rest while the fans are stopped." = "风扇转速升高时，图标旋转和圆点闪烁也会加快。风扇停止时两者均静止。";
-"The first enabled profile whose conditions are met controls the fans." = "第一个满足条件的已启用配置将控制风扇。";
+"The first enabled profile whose conditions are met controls the fans. This switch is set on each Mac." = "第一个满足条件的已启用配置将控制风扇。此开关在每台 Mac 上单独设置。";
 "The order of the rules does not change the result." = "规则的顺序不会改变结果。";
 "The update checksum did not match." = "更新校验和不匹配。";
 "The update disk image could not be mounted or ejected." = "无法装载或推出更新磁盘映像。";
@@ -259,7 +259,7 @@
 "Allow location access in System Settings → Privacy & Security → Location Services." = "请在“系统设置”→“隐私与安全性”→“定位服务”中允许访问位置。";
 "Location unavailable. Try again." = "位置不可用。请重试。";
 "Menu bar fan style" = "菜单栏风扇样式";
-"Syncs settings, profile control, saved Wi-Fi names and locations in iCloud Drive. Permissions stay on each Mac." = "通过 iCloud 云盘同步设置、配置控制、已存储的 Wi-Fi 名称和位置。权限保留在每台 Mac 上。";
+"Syncs settings, profiles, saved Wi-Fi names and locations in iCloud Drive. Profile control and permissions stay on each Mac." = "通过 iCloud 云盘同步设置、配置、已存储的 Wi-Fi 名称和位置。配置控制和权限保留在每台 Mac 上。";
 "Wi-Fi network unavailable" = "Wi-Fi 网络不可用";
 "Checking Wi-Fi…" = "正在检查 Wi-Fi…";
 "Temperature in °C" = "温度（°C）";
