@@ -12,6 +12,15 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.4
+
+- The helper's watchdog no longer inherits resource limits, blocked signals or open files from whoever ran the helper, so that a CPU time limit cannot end it.
+- The helper clears the whole environment when it runs with privileges; removing entries one by one could leave some.
+- When an update has replaced the app but the quit is cancelled, a later quit no longer reopens it.
+- Settings in iCloud Drive are read only from a regular file, and never more than 1 MB.
+- The helper tool changed, so Fanner asks for authorization once more after the update.
+
+
 ## 2.5.3
 
 - Internal: the view model and the menu bar controller run on the main actor, so the compiler checks that their state is only changed on the main thread. Fan behavior is unchanged.

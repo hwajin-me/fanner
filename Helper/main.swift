@@ -133,7 +133,15 @@ func startWatchdogIfNeeded() {
     guard posix_spawn_file_actions_init(&actions) == 0 else { return }
     defer { posix_spawn_file_actions_destroy(&actions) }
     // Its own session, so that it outlives the app and a closed terminal.
-    posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID))
+    // Default handling of every signal, none blocked, and no descriptor of the caller.
+    posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF
+                                                 | POSIX_SPAWN_CLOEXEC_DEFAULT))
+    var noSignals = sigset_t()
+    var allSignals = sigset_t()
+    sigemptyset(&noSignals)
+    sigfillset(&allSignals)
+    posix_spawnattr_setsigmask(&attributes, &noSignals)
+    posix_spawnattr_setsigdefault(&attributes, &allSignals)
     posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
     posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_WRONLY, 0)
     posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
@@ -153,6 +161,20 @@ func runWatchdog() -> Never {
     guard geteuid() == 0, setgroups(0, nil) == 0, setgid(0) == 0, setuid(0) == 0,
           let descriptor = lockWatchdog() else { exit(0) }
     signal(SIGHUP, SIG_IGN)
+    // Limits come from whoever ran the helper. A CPU time limit, for example, would end
+    // the watchdog while a fan stays slow.
+    let unlimited = rlim_t(Int64.max)  // RLIM_INFINITY, a macro Swift does not import
+    for resource in [RLIMIT_CPU, RLIMIT_FSIZE, RLIMIT_DATA, RLIMIT_STACK, RLIMIT_CORE, RLIMIT_AS,
+                     RLIMIT_MEMLOCK, RLIMIT_NPROC, RLIMIT_NOFILE] {
+        var limit = rlimit()
+        guard getrlimit(resource, &limit) == 0 else { continue }
+        var raised = rlimit(rlim_cur: unlimited, rlim_max: unlimited)
+        if setrlimit(resource, &raised) != 0 {
+            // Some limits have a lower ceiling; take the highest allowed.
+            limit.rlim_cur = limit.rlim_max
+            setrlimit(resource, &limit)
+        }
+    }
     watchdogLog.notice("Watching manual fans")
     let smc = SMC.shared
     var watchdog = HelperWatchdog()
@@ -179,12 +201,9 @@ func runWatchdog() -> Never {
 /// dyld already ignore DYLD_ variables for a setuid program; this covers the rest.
 private func clearEnvironmentIfPrivileged() {
     guard geteuid() == 0, getuid() != 0 else { return }
-    while let entry = environ.pointee {
-        let text = String(cString: entry)
-        let name = text.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? text
-        // A name that cannot be removed would repeat forever.
-        guard !name.isEmpty, unsetenv(name) == 0 else { break }
-    }
+    // Ends the list at its first entry. Removing entries one by one misses some, such as
+    // an entry without a name.
+    environ.pointee = nil
     setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin", 1)
 }
 

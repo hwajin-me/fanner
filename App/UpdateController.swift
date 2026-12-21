@@ -172,6 +172,8 @@ import Security
             helper.standardError = FileHandle.nullDevice
             try helper.run()
             AppQuit.quit()
+            // Reached only when the quit was cancelled. A later quit must not reopen the app.
+            helper.terminate()
         } catch {
             if mounted { try? await Self.command("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
             try? fm.removeItem(at: staging)
