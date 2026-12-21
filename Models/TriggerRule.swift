@@ -22,6 +22,7 @@ enum FanCurve {
     static let speedRange: ClosedRange<Double> = 0...100
     static let minimumTempGap = 2.0
     static let pointCount = 2...8
+    static let maximumStoredPoints = 64
 
     enum Interpolation: String, Codable, CaseIterable, Hashable {
         /// Speed changes gradually between two points.
@@ -71,6 +72,9 @@ enum FanCurve {
     /// Repairs stored or imported points so that evaluation never divides by zero and
     /// never lowers the fans while the Mac gets hotter. Returns nil when unusable.
     static func sanitized(_ points: [CurvePoint]) -> [CurvePoint]? {
+        // The editor makes at most eight. A list far longer can only come from an edited
+        // file, and would cost time on every reading and drawing.
+        guard points.count <= maximumStoredPoints else { return nil }
         var result: [CurvePoint] = []
         for point in points.filter({ $0.temp.isFinite && $0.speed.isFinite }).sorted(by: { $0.temp < $1.temp }) {
             var point = point

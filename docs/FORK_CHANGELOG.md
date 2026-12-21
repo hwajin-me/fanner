@@ -12,6 +12,11 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.5
+
+- A fan curve with more than 64 points, which only an edited settings file can contain, is not used.
+
+
 ## 2.5.4
 
 - The helper's watchdog no longer inherits resource limits, blocked signals or open files from whoever ran the helper, so that a CPU time limit cannot end it.

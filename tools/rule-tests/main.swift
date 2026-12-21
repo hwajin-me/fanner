@@ -28,6 +28,9 @@ check(try JSONDecoder().decode(TriggerRule.self, from: JSONEncoder().encode(rule
 
 check(FanCurve.sanitized(curve([(80, 50), (60, 70), (60, 30)]))?.map(\.speed) == [70, 70], "stored points are sorted, merged and never fall")
 check(FanCurve.sanitized(curve([(60, 50)])) == nil, "a single point is not a curve")
+let many = (0..<FanCurve.maximumStoredPoints).map { (Double(30 + $0), Double($0)) }
+check(FanCurve.sanitized(curve(many))?.count == FanCurve.maximumStoredPoints, "a long stored curve is kept")
+check(FanCurve.sanitized(curve(many + [(99, 100)])) == nil, "a much longer list is refused")
 let moved = FanCurve.move(points[1].id, temp: 99, speed: 5, in: points)
 check(moved[1].temp == 78 && moved[1].speed == 20, "dragging stops at the neighbours")
 check(FanCurve.insert(temp: 61, speed: 50, in: points) == nil, "points keep a minimum distance")
