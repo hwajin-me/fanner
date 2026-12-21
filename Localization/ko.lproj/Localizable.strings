@@ -1,10 +1,9 @@
 /* Korean */
-"%@ — %d RPM (%@)" = "%@ — %d RPM (%@)";
+"%@ — %ld RPM (%@)" = "%@ — %ld RPM (%@)";
 "Authorization Required" = "승인이 필요합니다";
 "Authorization rejected or failed." = "승인이 거부되었거나 실패했습니다.";
 "Auto" = "자동";
 "Battery" = "배터리";
-"Battery temperature: %.1f°C" = "배터리 온도: %.1f°C";
 "Choose the rolling time range shown in the graph" = "그래프에 표시할 이동 시간 범위를 선택합니다";
 "Cooling confirmation" = "냉각 확인 시간";
 "Cooling hysteresis" = "냉각 히스테리시스";
@@ -59,7 +58,7 @@
 "CPU Temperature" = "CPU 온도";
 "GPU Temperature" = "GPU 온도";
 "Battery Temperature" = "배터리 온도";
-"%d RPM" = "%d RPM";
+"%ld RPM" = "%ld RPM";
 "%@ %.0f°" = "%@ %.0f°";
 "%@ --°" = "%@ --°";
 "BAT" = "배터리";
@@ -121,7 +120,7 @@
 "Fastest fan" = "가장 빠른 팬";
 "First fan" = "첫 번째 팬";
 "First in list wins" = "목록의 첫 번째가 우선";
-"For safety, the fans run at full speed when the CPU or GPU reaches 95 °C." = "안전을 위해 CPU 또는 GPU가 95°C에 도달하면 팬이 최고 속도로 작동합니다.";
+"For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "안전을 위해 CPU 또는 GPU가 80 °C부터는 팬이 50% 이상, 90 °C부터는 최고 속도로 돌아갑니다.";
 "Format" = "형식";
 "From" = "시작";
 "Green" = "녹색";

@@ -83,6 +83,17 @@ let oldConditions = try JSONDecoder().decode(FanProfile.Conditions.self, from:
     Data(#"{"power":"any","lid":"any","onlyInLowPowerMode":false}"#.utf8))
 check(oldConditions == .init(), "older profiles require no network or location")
 check(!FanProfile.Conditions(lid: .open).matches(.init()), "a desktop has no open lid")
+check(RuleEvaluator.minimumPercent(hottest: 79.9) == 0 && RuleEvaluator.minimumPercent(hottest: nil) == 0
+      && RuleEvaluator.minimumPercent(hottest: .nan) == 0, "no minimum below 80 °C")
+check(RuleEvaluator.minimumPercent(hottest: 80) == 50 && RuleEvaluator.minimumPercent(hottest: 85) == 75
+      && RuleEvaluator.minimumPercent(hottest: 90) == 100 && RuleEvaluator.minimumPercent(hottest: 120) == 100,
+      "the minimum rises from 50% at 80 °C to full speed at 90 °C")
+var quiet = FanProfile(name: "Quiet", mode: .fixed)
+quiet.fixedSpeedPercent = 20
+check(RuleEvaluator.decide(profile: quiet, temperatures: [.cpu: 70])?.percent == 20, "a quiet speed holds while cool")
+check(RuleEvaluator.decide(profile: quiet, temperatures: [.cpu: 85])?.percent == 75, "a quiet speed rises with heat")
+check(RuleEvaluator.decide(profile: quiet, temperatures: [.cpu: 60, .gpu: 90])?.percent == 100, "the GPU counts too")
+check(RuleEvaluator.decide(profile: quiet, temperatures: [.battery: 99]) == nil, "the battery alone gives no fixed speed")
 let desk = "0123456789abcdef", laptop = "fedcba9876543210"
 let deskOnly = FanProfile.Conditions(device: desk)
 check(deskOnly.matches(.init(), context: .init(device: desk)), "a profile for this Mac matches here")

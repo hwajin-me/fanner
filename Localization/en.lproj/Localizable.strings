@@ -1,9 +1,8 @@
-"%@ — %d RPM (%@)" = "%@ — %d RPM (%@)";
+"%@ — %ld RPM (%@)" = "%@ — %ld RPM (%@)";
 "Authorization Required" = "Authorization Required";
 "Authorization rejected or failed." = "Authorization rejected or failed.";
 "Auto" = "Auto";
 "Battery" = "Battery";
-"Battery temperature: %.1f°C" = "Battery temperature: %.1f°C";
 "Choose the rolling time range shown in the graph" = "Choose the rolling time range shown in the graph";
 "Cooling confirmation" = "Cooling confirmation";
 "Cooling hysteresis" = "Cooling hysteresis";
@@ -58,7 +57,7 @@
 "CPU Temperature" = "CPU Temperature";
 "GPU Temperature" = "GPU Temperature";
 "Battery Temperature" = "Battery Temperature";
-"%d RPM" = "%d RPM";
+"%ld RPM" = "%ld RPM";
 "%@ %.0f°" = "%@ %.0f°";
 "%@ --°" = "%@ --°";
 "BAT" = "BAT";
@@ -120,7 +119,7 @@
 "Fastest fan" = "Fastest fan";
 "First fan" = "First fan";
 "First in list wins" = "First in list wins";
-"For safety, the fans run at full speed when the CPU or GPU reaches 95 °C." = "For safety, the fans run at full speed when the CPU or GPU reaches 95 °C.";
+"For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C.";
 "Format" = "Format";
 "From" = "From";
 "Green" = "Green";

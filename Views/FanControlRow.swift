@@ -168,7 +168,7 @@ struct FanControls: View, Equatable {
                     presetButton("80%", 0.8)
                     presetButton(L10n.text("Max"), 1)
                 } label: {
-                    Text(verbatim: "\(L10n.format("%d RPM", Int(sliderVal.rounded()))) · \(Int(speedPercentage.rounded()))%")
+                    Text(verbatim: "\(L10n.format("%ld RPM", Int(sliderVal.rounded()))) · \(Int(speedPercentage.rounded()))%")
                         .monospacedDigit()
                         .fontWeight(.medium)
                 }
@@ -176,7 +176,7 @@ struct FanControls: View, Equatable {
                 .fixedSize()
                 .foregroundStyle(.primary)
                 .accessibilityLabel(Text("Target Speed"))
-                .accessibilityValue(Text(verbatim: L10n.format("%d RPM", Int(sliderVal.rounded()))))
+                .accessibilityValue(Text(verbatim: L10n.format("%ld RPM", Int(sliderVal.rounded()))))
             }
             .font(.callout)
             // Without `step`, which would draw a tick mark for every 50 RPM.
@@ -203,7 +203,7 @@ struct FanControls: View, Equatable {
                 commitTarget()
             }
             .labelsHidden()
-            .accessibilityValue(Text(verbatim: L10n.format("%d RPM", Int(sliderVal.rounded()))))
+            .accessibilityValue(Text(verbatim: L10n.format("%ld RPM", Int(sliderVal.rounded()))))
 
         }
         .disabled(!authorized || pendingMode != nil)

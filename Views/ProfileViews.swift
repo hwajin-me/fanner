@@ -329,7 +329,7 @@ struct ProfileEditor: View {
                         .monospacedDigit()
                         .frame(width: 48, alignment: .trailing)
                 }
-                caption("For safety, the fans run at full speed when the CPU or GPU reaches 95 °C.")
+                caption("For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C.")
             case .system:
                 EmptyView()
             }

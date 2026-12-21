@@ -59,7 +59,7 @@ enum MenuBarSpeedFormat: String, CaseIterable, Identifiable {
 
     func string(rpm: Int, percent: Double) -> String {
         switch self {
-        case .full: return L10n.format("%d RPM", rpm)
+        case .full: return L10n.format("%ld RPM", rpm)
         case .number: return "\(rpm)"
         case .compact: return String(format: "%.1fk", Double(rpm) / 1000)
         case .percent: return "\(Int(percent.rounded()))%"

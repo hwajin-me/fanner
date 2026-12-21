@@ -131,11 +131,11 @@ import Security
                   http.url?.scheme == "https" else { throw UpdateFailure.invalidResponse }
             let dmg = temporary.appendingPathComponent("update.dmg")
             try fm.moveItem(at: download, to: dmg)
-            if asset.digest != nil {
-                guard let expected = asset.sha256 else { throw UpdateFailure.invalidDigest }
-                let actual = try await Self.inBackground { try Self.sha256(of: dmg) }
-                guard actual == expected else { throw UpdateFailure.digestMismatch }
-            }
+            // Required: the signature check below is the trust anchor, and the checksum
+            // also catches a damaged or swapped download before anything is mounted.
+            guard let expected = asset.sha256 else { throw UpdateFailure.invalidDigest }
+            let actual = try await Self.inBackground { try Self.sha256(of: dmg) }
+            guard actual == expected else { throw UpdateFailure.digestMismatch }
             state = .installing
             do {
                 try await Self.command("/usr/bin/hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", mount.path, dmg.path])

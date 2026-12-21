@@ -1,10 +1,9 @@
 /* Simplified Chinese */
-"%@ — %d RPM (%@)" = "%@ — %d 转/分（%@）";
+"%@ — %ld RPM (%@)" = "%@ — %ld 转/分（%@）";
 "Authorization Required" = "需要授权";
 "Authorization rejected or failed." = "授权被拒绝或失败。";
 "Auto" = "自动";
 "Battery" = "电池";
-"Battery temperature: %.1f°C" = "电池温度：%.1f°C";
 "Choose the rolling time range shown in the graph" = "选择图表中显示的滚动时间范围";
 "Cooling confirmation" = "降温确认时间";
 "Cooling hysteresis" = "降温迟滞";
@@ -59,7 +58,7 @@
 "CPU Temperature" = "CPU 温度";
 "GPU Temperature" = "GPU 温度";
 "Battery Temperature" = "电池温度";
-"%d RPM" = "%d 转/分";
+"%ld RPM" = "%ld 转/分";
 "%@ %.0f°" = "%@ %.0f°";
 "%@ --°" = "%@ --°";
 "BAT" = "电池";
@@ -121,7 +120,7 @@
 "Fastest fan" = "最快的风扇";
 "First fan" = "第一个风扇";
 "First in list wins" = "以列表中的首项为准";
-"For safety, the fans run at full speed when the CPU or GPU reaches 95 °C." = "为安全起见，当 CPU 或 GPU 达到 95 °C 时，风扇会全速运转。";
+"For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "为安全起见，从 80 °C 起风扇转速至少为 50%，从 90 °C 起以全速运转。";
 "Format" = "格式";
 "From" = "起始";
 "Green" = "绿色";

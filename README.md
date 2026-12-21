@@ -49,6 +49,8 @@ Fanner uses new local preferences. Optional iCloud sync retains the previous fol
 | Different profiles on each Mac | With iCloud sync, set a profile's **Mac** condition to this Mac or another one. It applies only there; profiles for **Any Mac** apply everywhere. Each Mac's computer name is stored in `Fan Control/Macs/` in iCloud Drive. |
 | Quiet fans during sleep | **Automatic fan speed during sleep** in Settings is on by default: macOS controls the fans while the Mac sleeps, and profiles or manual speeds resume on wake. For a different setting while only the display sleeps, add a profile with **Display sleep: Display asleep**. |
 
+While a profile controls the fans, they run at least at 50% from 80 °C, rising to full speed at 90 °C, whatever the profile asks for.
+
 While any fan is manual, a watchdog in the helper tool returns the fans to macOS if the CPU or GPU stays at 97 °C or above and a manual fan runs below its maximum. It works even when Fanner is not running.
 
 Manual percentages describe the range between each fan’s minimum and maximum RPM. For example, 50% on a fan with a 2,000–6,000 RPM range targets 4,000 RPM.

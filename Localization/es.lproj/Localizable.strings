@@ -1,9 +1,8 @@
-"%@ — %d RPM (%@)" = "%@ — %d RPM (%@)";
+"%@ — %ld RPM (%@)" = "%@ — %ld RPM (%@)";
 "Authorization Required" = "Se requiere autorización";
 "Authorization rejected or failed." = "Autorización rechazada o fallida.";
 "Auto" = "Auto";
 "Battery" = "Batería";
-"Battery temperature: %.1f°C" = "Temperatura de la batería: %.1f °C";
 "Choose the rolling time range shown in the graph" = "Elegir el intervalo móvil mostrado en el gráfico";
 "Cooling confirmation" = "Confirmación de refrigeración";
 "Cooling hysteresis" = "Histéresis de refrigeración";
@@ -58,7 +57,7 @@
 "CPU Temperature" = "Temperatura de la CPU";
 "GPU Temperature" = "Temperatura de la GPU";
 "Battery Temperature" = "Temperatura de la batería";
-"%d RPM" = "%d RPM";
+"%ld RPM" = "%ld RPM";
 "%@ %.0f°" = "%@ %.0f°";
 "%@ --°" = "%@ --°";
 "BAT" = "BAT";
@@ -120,7 +119,7 @@
 "Fastest fan" = "Ventilador más rápido";
 "First fan" = "Primer ventilador";
 "First in list wins" = "Gana el primero de la lista";
-"For safety, the fans run at full speed when the CPU or GPU reaches 95 °C." = "Por seguridad, los ventiladores giran a plena velocidad cuando la CPU o la GPU alcanza los 95 °C.";
+"For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "Por seguridad, los ventiladores giran al menos al 50 % desde 80 °C y a máxima velocidad desde 90 °C.";
 "Format" = "Formato";
 "From" = "Desde";
 "Green" = "Verde";

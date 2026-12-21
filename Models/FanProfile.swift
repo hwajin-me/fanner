@@ -213,6 +213,15 @@ extension RuleEvaluator {
     /// A constant speed would otherwise keep macOS from reacting to overheating.
     static let fixedSpeedProtectionTemperature = 95.0
 
+    /// The lowest speed that any profile may request while Fanner controls the fans: none
+    /// below 80 °C, 50% at 80 °C rising to full speed at 90 °C. Keeps a quiet profile, one
+    /// synced from another Mac or one chosen by a Wi-Fi name, from holding the fans low
+    /// while the chip heats up.
+    static func minimumPercent(hottest: Double?) -> Double {
+        guard let hottest, hottest.isFinite, hottest >= 80 else { return 0 }
+        return min(50 + (hottest - 80) * 5, 100)
+    }
+
     static func decide(
         profile: FanProfile,
         temperatures: [TriggerRule.SensorType: Double]
@@ -222,10 +231,15 @@ extension RuleEvaluator {
             return nil
         case .fixed:
             guard let hottest = temperatures.hottest else { return nil }
-            return (hottest >= fixedSpeedProtectionTemperature ? 100 : profile.fixedSpeedPercent, nil)
+            let percent = hottest >= fixedSpeedProtectionTemperature ? 100 : profile.fixedSpeedPercent
+            return (max(percent, minimumPercent(hottest: hottest)), nil)
         case .rules:
-            return decide(rules: profile.rules, temperatures: temperatures, policy: profile.policy)
-                .map { ((temperatures.hottest ?? 0) >= fixedSpeedProtectionTemperature ? 100 : $0.percent, $0.ruleID) }
+            // No matching rule leaves the fans to macOS, which manages heat itself.
+            return decide(rules: profile.rules, temperatures: temperatures, policy: profile.policy).map {
+                let hottest = temperatures.hottest
+                let percent = (hottest ?? 0) >= fixedSpeedProtectionTemperature ? 100 : $0.percent
+                return (max(percent, minimumPercent(hottest: hottest)), $0.ruleID)
+            }
         }
     }
 }

@@ -12,6 +12,15 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.7.0
+
+- While a profile controls the fans, they run at least at 50% from 80 °C, rising to full speed at 90 °C, whatever the profile asks for. A quiet profile, one synced from another Mac or one chosen by a Wi-Fi name can no longer hold the fans low while the chip heats up.
+- Updates are installed only with a SHA-256 checksum from the release, in addition to the signature check.
+- Authorizing keeps the current helper working until the new one is in place.
+- Fan speed texts use the right format for 64-bit numbers; an unused text is removed.
+- `scripts/test.sh` fails when the tests cover less than the recorded share of the fan logic (90.0%, minus a 2-point margin).
+
+
 ## 2.6.1
 
 - **Control fans with profiles** is set on each Mac and no longer synced, so that one Mac can follow its profiles while another leaves the fans to macOS. The value is still written for Macs with older versions, which keep reading it.

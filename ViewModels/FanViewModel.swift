@@ -866,8 +866,10 @@ final class FanViewModel: ObservableObject {
 
         var desiredPercent = decision?.percent ?? 0.0
         // Also while the fans slow down after the last rule has cleared.
-        if profileControl.isApplied, let hottest = live.temperatures.hottest,
-           hottest >= RuleEvaluator.fixedSpeedProtectionTemperature { desiredPercent = 100 }
+        if profileControl.isApplied, let hottest = live.temperatures.hottest {
+            if hottest >= RuleEvaluator.fixedSpeedProtectionTemperature { desiredPercent = 100 }
+            desiredPercent = max(desiredPercent, RuleEvaluator.minimumPercent(hottest: hottest))
+        }
         if desiredPercent == 0, !profileControl.isApplied {
             // macOS is in control. Starting the rate limiter from 0% at the first request
             // would slow down fans that macOS has already sped up.

@@ -58,8 +58,16 @@ final class HelperClient: FanHelper, @unchecked Sendable {
             // Includes helpers of other versions, which must not keep their privileges. The
             // mode belongs to the file, not the name, so this also covers hard links to it
             // that someone made elsewhere; removing the name alone would not.
-            "for old in \(directory)/\(name).[0-9]*; do if [ -f \"$old\" ]; then /bin/chmod 0755 \"$old\"; /bin/rm -f \"$old\"; fi; done",
-            "/bin/mv -f \"$new\" \(path)"
+            "previous=\(directory)/\(name).previous",
+            "strip() { if [ -f \"$1\" ]; then /bin/chmod 0755 \"$1\"; /bin/rm -f \"$1\"; fi; }",
+            // Left behind by an install that stopped.
+            "strip \"$previous\"",
+            "for old in \(directory)/\(name).[0-9]*; do if [ \"$old\" != \(path) ]; then strip \"$old\"; fi; done",
+            // The current helper keeps working until the new one replaces it. A second name
+            // keeps its file reachable, so that its privileges can still be removed after.
+            "if [ -f \(path) ]; then /bin/ln -f \(path) \"$previous\"; fi",
+            "/bin/mv -f \"$new\" \(path)",
+            "strip \"$previous\""
         ].joined(separator: "; ")
     }
 

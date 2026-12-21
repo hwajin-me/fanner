@@ -19,7 +19,7 @@ struct MenuContent: View {
         }
         ForEach(readings.value.fans) { fan in
             Button(L10n.format(
-                "%@ — %d RPM (%@)", fan.name, fan.currentSpeed,
+                "%@ — %ld RPM (%@)", fan.name, fan.currentSpeed,
                 L10n.text(fan.isManual ? "Manual" : "Auto")
             )) { viewModel.show(.dashboard, using: openWindow) }
         }
