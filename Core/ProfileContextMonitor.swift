@@ -79,8 +79,10 @@ final class ProfileContextMonitor: NSObject, ObservableObject, CLLocationManager
 
     func refresh(profiles: [FanProfile], automatic: Bool) {
         guard automatic else { return }
-        let network = profiles.contains { $0.isEnabled && !$0.isDefault && $0.conditions.ssid != nil }
-        let place = profiles.contains { $0.isEnabled && !$0.isDefault && $0.conditions.place != nil }
+        // Profiles of other Macs need no Wi-Fi name or location of this one.
+        let here = profiles.filter { $0.isEnabled && !$0.isDefault && $0.conditions.isAvailable(on: MacIdentity.current) }
+        let network = here.contains { $0.conditions.ssid != nil }
+        let place = here.contains { $0.conditions.place != nil }
         guard network || place, authorized else { return }
         publish(current)
         if network && abs(lastNetwork.timeIntervalSinceNow) >= 15 { readNetwork() }
@@ -89,6 +91,7 @@ final class ProfileContextMonitor: NSObject, ObservableObject, CLLocationManager
 
     var current: ProfileContext {
         var fresh = value
+        fresh.device = MacIdentity.current
         if abs(networkSample.timeIntervalSinceNow) > 30 { fresh.ssid = nil }
         if let fix = fresh.location, abs(fix.timestamp.timeIntervalSinceNow) > 180 { fresh.location = nil }
         return fresh

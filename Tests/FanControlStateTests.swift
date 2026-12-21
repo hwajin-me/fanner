@@ -63,4 +63,13 @@ final class FanControlStateTests: XCTestCase {
         XCTAssertNotEqual(manual.generation, generation)
         XCTAssertTrue(manual.isRequested, "the caller decides about the request")
     }
+
+    func testMacIdentityIsStableAndValid() {
+        XCTAssertTrue(FanProfile.Conditions.validDevice(MacIdentity.current))
+        XCTAssertEqual(MacIdentity.current, MacIdentity.current)
+        XCTAssertTrue(MacIdentity.validName(MacIdentity.currentName))
+        XCTAssertEqual(MacIdentity.knownMacs()[MacIdentity.current], MacIdentity.currentName)
+        XCTAssertFalse(FanProfile.Conditions.validDevice("0123456789ABCDEF"), "uppercase is not produced")
+        XCTAssertFalse(FanProfile.Conditions.validDevice("0123456789abcde"))
+    }
 }

@@ -4,6 +4,8 @@ import CoreLocation
 struct ProfileContext: Equatable {
     var ssid: String?
     var location: CLLocation?
+    /// The identifier of this Mac, which profiles for one Mac compare with.
+    var device: String?
 
     struct Place: Codable, Equatable {
         let latitude: Double
@@ -57,12 +59,27 @@ struct FanProfile: Identifiable, Codable, Equatable {
 
         var ssid: String?
         var place: ProfileContext.Place?
+        /// The only Mac that uses the profile, or nil for every Mac that syncs it.
+        var device: String?
+
+        /// 16 lowercase hexadecimal digits, as `MacIdentity` makes them.
+        static func validDevice(_ id: String) -> Bool {
+            id.utf8.count == 16 && id.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+        }
+
+        /// Whether the Mac with this identifier may use the profile at all, whatever the
+        /// other conditions say.
+        func isAvailable(on current: String?) -> Bool {
+            guard let device else { return true }
+            return Self.validDevice(device) && device == current
+        }
 
         static func validSSID(_ name: String) -> Bool {
             (1...32).contains(name.utf8.count) && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
 
         func matches(_ state: PowerConditions, context: ProfileContext = .init()) -> Bool {
+            guard isAvailable(on: context.device) else { return false }
             if let ssid {
                 guard Self.validSSID(ssid), let current = context.ssid,
                       ssid.utf8.elementsEqual(current.utf8) else { return false }
@@ -147,7 +164,7 @@ struct FanProfile: Identifiable, Codable, Equatable {
 
 extension FanProfile.Conditions {
     private enum CodingKeys: String, CodingKey {
-        case power, lid, onlyInLowPowerMode, sleep, batteryAtMost, ssid, place
+        case power, lid, onlyInLowPowerMode, sleep, batteryAtMost, ssid, place, device
     }
 
     /// Profiles saved before a condition existed lack its key. A newer value that cannot be
@@ -161,6 +178,10 @@ extension FanProfile.Conditions {
         batteryAtMost = try container.decodeIfPresent(Int.self, forKey: .batteryAtMost)
         ssid = try container.decodeIfPresent(String.self, forKey: .ssid)
         place = try container.decodeIfPresent(ProfileContext.Place.self, forKey: .place)
+        device = try container.decodeIfPresent(String.self, forKey: .device)
+        if let device, !Self.validDevice(device) {
+            throw DecodingError.dataCorruptedError(forKey: .device, in: container, debugDescription: "Not a Mac identifier")
+        }
     }
 }
 
@@ -177,7 +198,10 @@ enum ProfileSelector {
     /// The pinned profile if there is one, otherwise the first enabled profile from the
     /// top whose conditions are met, otherwise the default profile.
     static func select(from profiles: [FanProfile], pinned: UUID?, state: PowerConditions, context: ProfileContext = .init()) -> FanProfile? {
-        if let pinned, let profile = profiles.first(where: { $0.id == pinned && $0.isEnabled }) {
+        // A profile of another Mac stays inactive here, even when it was pinned there.
+        if let pinned, let profile = profiles.first(where: {
+            $0.id == pinned && $0.isEnabled && $0.conditions.isAvailable(on: context.device)
+        }) {
             return profile
         }
         return profiles.first { !$0.isDefault && $0.isEnabled && $0.conditions.matches(state, context: context) }

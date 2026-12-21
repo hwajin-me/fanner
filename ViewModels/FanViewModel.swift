@@ -575,7 +575,7 @@ final class FanViewModel: ObservableObject {
             manualControl.isRequested = false
         }
         adoptManualFans(status.fans)
-        contextMonitor.refresh(profiles: profiles, automatic: isProfileControlRunning && pinnedProfileID == nil && hasFans)
+        contextMonitor.refresh(profiles: profiles, automatic: isProfileControlRunning && effectivePin == nil && hasFans)
         evaluateRules()
         restartPollingIfNeeded()
         history.recordHistoryIfNeeded(temperatures: live.temperatures, fans: live.fans)

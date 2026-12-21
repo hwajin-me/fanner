@@ -274,3 +274,9 @@
 "Automatic fan speed during sleep" = "잠자기 중 팬 속도 자동";
 "macOS sets the fan speed while the Mac sleeps. Profiles and manual speeds resume on wake. To change the fans while only the display sleeps, use a profile with the Display sleep condition." = "Mac이 잠자기 상태인 동안 macOS가 팬 속도를 정합니다. 프로필과 수동 속도는 깨어나면 다시 적용됩니다. 디스플레이만 잠자기일 때 팬을 바꾸려면 디스플레이 잠자기 조건이 있는 프로필을 사용하세요.";
 "The helper tool in this copy of Fanner is not signed by its developer. Download Fanner again." = "이 Fanner에 포함된 도우미 도구는 개발자가 서명한 것이 아닙니다. Fanner를 다시 다운로드하세요.";
+"Mac" = "Mac";
+"Any Mac" = "모든 Mac";
+"This Mac (%@)" = "이 Mac (%@)";
+"This Mac" = "이 Mac";
+"Another Mac" = "다른 Mac";
+"This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "이 프로필은 iCloud로 공유하는 해당 Mac에서만 사용됩니다. 이 Mac은 사용하지 않습니다.";

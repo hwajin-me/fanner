@@ -216,6 +216,20 @@ final class SleepWakeTests: XCTestCase {
         XCTAssertEqual(viewModel.activeProfileID, FanProfile.defaultID)
     }
 
+    func testPinForAnotherMacIsAutomaticHere() {
+        let viewModel = makeViewModel(sensors: FakeSensors(mode: 3))
+        let other = MacIdentity.current == "0123456789abcdef" ? "fedcba9876543210" : "0123456789abcdef"
+        let elsewhere = FanProfile(name: "Elsewhere", conditions: .init(device: other), mode: .fixed)
+        let here = FanProfile(name: "Here", conditions: .init(device: MacIdentity.current), mode: .system)
+        viewModel.profiles.insert(contentsOf: [elsewhere, here], at: 0)
+        viewModel.pinnedProfileID = elsewhere.id
+        XCTAssertNil(viewModel.effectivePin)
+        XCTAssertFalse(viewModel.selectableProfiles.contains { $0.id == elsewhere.id })
+        XCTAssertEqual(viewModel.activeProfileID, here.id, "conditions decide here")
+        viewModel.pinnedProfileID = here.id
+        XCTAssertEqual(viewModel.effectivePin, here.id)
+    }
+
     func testQuittingReturnsFansUnlessKept() {
         let viewModel = makeViewModel(sensors: FakeSensors(mode: 3))
         startFixedProfile(viewModel)

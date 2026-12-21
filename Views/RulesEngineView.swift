@@ -18,7 +18,8 @@ struct RulesEngineView: View {
 
                 header
                 if viewModel.profiles.contains(where: {
-                    $0.isEnabled && !$0.isDefault && ($0.conditions.ssid != nil || $0.conditions.place != nil)
+                    $0.isEnabled && !$0.isDefault && $0.conditions.isAvailable(on: MacIdentity.current)
+                        && ($0.conditions.ssid != nil || $0.conditions.place != nil)
                 }) {
                     LocationAccessNotice(monitor: viewModel.contextMonitor)
                 }

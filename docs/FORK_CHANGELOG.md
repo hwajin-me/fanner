@@ -12,6 +12,13 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.6.0
+
+- Profiles for one Mac: the new **Mac** condition limits a profile to this Mac or to another Mac that syncs, for example a closed-lid profile for a desk Mac and a battery profile for a MacBook. Other Macs keep it in their list but never use it, and a pin for it on one Mac means automatic on the others.
+- Each Mac is identified by a hash of its hardware UUID, so a Mac moved with Migration Assistant gets its own identity. Every Mac writes its computer name to `Fan Control/Macs/` in iCloud Drive, so that the others can show it.
+- Settings with a profile for one Mac use sync version 4; Macs with an older version stop syncing until they are updated. Without such a profile they keep syncing.
+
+
 ## 2.5.5
 
 - A fan curve with more than 64 points, which only an edited settings file can contain, is not used.

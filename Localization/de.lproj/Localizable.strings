@@ -272,3 +272,9 @@
 "Check Login Items in System Settings and try again." = "Prüfe die Anmeldeobjekte in den Systemeinstellungen und versuche es erneut.";
 "Use the same percentage of each fan’s speed range." = "Denselben Anteil am Drehzahlbereich jedes Lüfters verwenden.";
 "The helper tool in this copy of Fanner is not signed by its developer. Download Fanner again." = "Das Hilfsprogramm in dieser Kopie von Fanner ist nicht vom Entwickler signiert. Lade Fanner erneut.";
+"Mac" = "Mac";
+"Any Mac" = "Jeder Mac";
+"This Mac (%@)" = "Dieser Mac (%@)";
+"This Mac" = "Dieser Mac";
+"Another Mac" = "Anderer Mac";
+"This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "Dieses Profil verwendet nur jener Mac, der es über iCloud teilt. Dieser Mac verwendet es nie.";

@@ -4,8 +4,9 @@ import CoreFoundation
 /// Share preferences, never permission grants, live observations or history.
 struct SettingsSnapshot: Equatable {
     // Older readers must not silently drop network/place constraints.
-    // Version 3 adds the display sleep condition, which older readers would drop.
-    static let version = 3
+    // Version 3 adds the display sleep condition and version 4 profiles for one Mac, which
+    // older readers would drop: the profile would then apply on every Mac.
+    static let version = 4
     private var documentVersion = version
     /// Keys that a document of an older version cannot have, by the version that added them.
     private static let keysAddedInVersion: [Int: Set<String>] = [2: addedKeys, 3: ["autoFansDuringSleep"]]
@@ -109,10 +110,18 @@ struct SettingsSnapshot: Equatable {
         return profiles.contains { $0.value?.isDefault == true }
     }
 
+    /// The oldest version that understands these settings, so that Macs with an older
+    /// version keep syncing until a profile for one Mac exists.
+    var requiredVersion: Int {
+        let profiles = settings["fanProfiles"] as? [[String: Any]] ?? []
+        let forOneMac = profiles.contains { ($0["conditions"] as? [String: Any])?["device"] != nil }
+        return forOneMac ? Self.version : 3
+    }
+
     func encode(modified: Date) throws -> Data {
         try JSONSerialization.data(
             withJSONObject: [
-                "version": Self.version, "modified": modified.timeIntervalSince1970, "settings": settings
+                "version": requiredVersion, "modified": modified.timeIntervalSince1970, "settings": settings
             ] as [String: Any],
             options: [.prettyPrinted, .sortedKeys]
         )

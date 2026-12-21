@@ -40,6 +40,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
     private static let folder = drive.appendingPathComponent("Fan Control", isDirectory: true)
     private static let file = folder.appendingPathComponent("Settings.json")
+    private static let macsFolder = folder.appendingPathComponent("Macs", isDirectory: true)
 
     // MARK: - Switching on and off
 
@@ -205,6 +206,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
     /// for a download if needed, so it never runs on the main thread.
     private func read(_ completion: @escaping (Result<(snapshot: SettingsSnapshot, modified: Date)?, Error>) -> Void) {
         queue.async { [weak self] in
+            self?.exchangeMacNames()
             let result = Result { () throws -> (snapshot: SettingsSnapshot, modified: Date)? in
                 let files = FileManager.default
                 guard files.fileExists(atPath: Self.drive.path) else { throw CloudSyncFailure.unavailable }
@@ -261,13 +263,77 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         }
     }
 
+    // MARK: - Names of the Macs
+
+    /// Every Mac writes its own name to `Macs/<identifier>.json` and reads those of the others,
+    /// so that a profile for one Mac can show which one. A file per Mac cannot conflict, unlike
+    /// an entry in the shared settings, where the later change wins. Only on `queue`.
+    private func exchangeMacNames() {
+        let files = FileManager.default
+        guard files.fileExists(atPath: Self.drive.path) else { return }
+        try? files.createDirectory(at: Self.macsFolder, withIntermediateDirectories: true)
+        let own = MacIdentity.current
+        var names: [String: String] = [:]
+        // Macs with a file, whether or not it could be read now.
+        var listed = Set<String>()
+        let keys: [URLResourceKey] = [.isRegularFileKey, .ubiquitousItemDownloadingStatusKey]
+        let entries = ((try? files.contentsOfDirectory(at: Self.macsFolder, includingPropertiesForKeys: keys)) ?? [])
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        for url in entries where url.pathExtension == "json" {
+            let id = url.deletingPathExtension().lastPathComponent
+            guard FanProfile.Conditions.validDevice(id), listed.count < 64 else { continue }
+            listed.insert(id)
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { continue }
+            if let status = values.ubiquitousItemDownloadingStatus, status != .current {
+                // Read on a later pass instead of waiting for the download here.
+                try? files.startDownloadingUbiquitousItem(at: url)
+                continue
+            }
+            if let name = readMacName(at: url) { names[id] = name }
+        }
+        let name = MacIdentity.refreshName()
+        if names[own] != name, let data = try? JSONSerialization.data(withJSONObject: ["name": name], options: .sortedKeys) {
+            var coordinationError: NSError?
+            NSFileCoordinator(filePresenter: self).coordinate(
+                writingItemAt: Self.macsFolder.appendingPathComponent(own + ".json"), options: .forReplacing,
+                error: &coordinationError
+            ) { url in try? data.write(to: url, options: .atomic) }
+        }
+        names[own] = nil
+        listed.remove(own)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            // A file that is still downloading keeps the name read before; a Mac whose
+            // file is gone is forgotten.
+            let stored = MacIdentity.knownMacs(in: self.defaults).filter { $0.key != own }
+            let merged = stored.filter { listed.contains($0.key) }.merging(names) { _, new in new }
+            guard merged != stored else { return }
+            self.defaults.set(merged, forKey: MacIdentity.knownMacsKey)
+        }
+    }
+
+    private func readMacName(at url: URL) -> String? {
+        var name: String?
+        NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: url, error: nil) { url in
+            guard let handle = try? FileHandle(forReadingFrom: url) else { return }
+            defer { try? handle.close() }
+            guard let data = try? handle.read(upToCount: 4097), data.count <= 4096,
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let value = object["name"] as? String, MacIdentity.validName(value) else { return }
+            name = value
+        }
+        return name
+    }
+
     // MARK: - NSFilePresenter
 
     let presentedItemOperationQueue = OperationQueue.main
     var presentedItemURL: URL? { Self.folder }
     func presentedSubitemDidChange(at url: URL) {
         // Not for the temporary files of an atomic write or for `.DS_Store`.
-        if url.lastPathComponent.contains("Settings.json") { sync() }
+        if url.lastPathComponent.contains("Settings.json") || url.deletingLastPathComponent().lastPathComponent == "Macs" {
+            sync()
+        }
     }
 }
 

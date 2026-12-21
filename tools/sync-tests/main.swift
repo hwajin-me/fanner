@@ -38,7 +38,18 @@ func refused(_ json: String) -> SettingsSnapshot.Failure? {
     do { _ = try SettingsSnapshot.decode(Data(json.utf8)); return nil } catch { return error as? SettingsSnapshot.Failure }
 }
 check(refused("{") == .unreadable, "damaged document")
-check(refused(#"{"version":4,"modified":1,"settings":{}}"#) == .newerVersion, "newer version")
+check(refused(#"{"version":5,"modified":1,"settings":{}}"#) == .newerVersion, "newer version")
+check(refused(#"{"version":4,"modified":1,"settings":{\#(profiles)}}"#) == nil, "profiles for one Mac")
+func writtenVersion(_ json: String) throws -> Int? {
+    let snapshot = try SettingsSnapshot.decode(Data(json.utf8)).snapshot
+    let document = try JSONSerialization.jsonObject(with: snapshot.encode(modified: Date())) as? [String: Any]
+    return document?["version"] as? Int
+}
+check(try writtenVersion(#"{"version":4,"modified":1,"settings":{\#(profiles)}}"#) == 3,
+      "without a profile for one Mac, older Macs keep syncing")
+let macProfiles = #""fanProfiles":[{"id":"00000000-0000-0000-0000-000000000002","name":"Desk","conditions":{"power":"any","lid":"closed","onlyInLowPowerMode":false,"device":"0123456789abcdef"}},{"id":"00000000-0000-0000-0000-000000000001","name":"Default","conditions":{"power":"any","lid":"any","onlyInLowPowerMode":false}}]"#
+check(try writtenVersion(#"{"version":4,"modified":1,"settings":{\#(macProfiles)}}"#) == 4,
+      "a profile for one Mac needs version 4")
 check(refused(#"{"version":3,"modified":1,"settings":{"autoFansDuringSleep":false,\#(profiles)}}"#) == nil, "current version")
 check(refused(#"{"version":3,"modified":1,"settings":{"autoFansDuringSleep":1,\#(profiles)}}"#) == .unreadable, "sleep setting is a flag")
 check(refused(#"{"version":1,"modified":1,"settings":{"fanProfiles":[]}}"#) == .unreadable, "no profiles")

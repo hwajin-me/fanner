@@ -25,6 +25,7 @@
 		1AA31D8A74FA99A8B9374571 /* FannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE78FA2090FEB9D3248A5D2 /* FannerApp.swift */; };
 		1CCA4A0F38947F0684215C05 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B63FB279879F82A17D65F6A8 /* ContentView.swift */; };
 		1F6FA81A2EF2B7B6CDA9EADB /* CloudSyncSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AE09CAB03C9695123B0724 /* CloudSyncSection.swift */; };
+		20F75220EF2950311545866A /* MacIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B7FB60A4BB8B38DDE62967 /* MacIdentity.swift */; };
 		210469CB664474A73EB8FD0C /* TempHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587BE7780602EA14E436BC4F /* TempHistoryStore.swift */; };
 		213A1C771629D5E43A5A5631 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 162B206730A53EBD9B8F48B0 /* main.swift */; };
 		22EE37032FF359FF19A4A8AA /* FannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA6271773949F9A046F127EC /* FannerTests.swift */; };
@@ -40,6 +41,7 @@
 		466769DB6E7AB8DAEAA3AAE2 /* FanViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21389C73E61DC5A29D9794E7 /* FanViewModel.swift */; };
 		46DC94B6C2AB85B3B5086990 /* RulesEngineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E26534F9A0863BD3B361BF13 /* RulesEngineView.swift */; };
 		4A89A5856C45C458C6D744C9 /* PowerConditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 250BFA71FF6FF14F38CE1826 /* PowerConditions.swift */; };
+		5036257D984A5F15DDD08CD0 /* MacIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B7FB60A4BB8B38DDE62967 /* MacIdentity.swift */; };
 		506D9C9276BFB6A3FE970925 /* SystemStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7384B68E686407BF6FB7FB62 /* SystemStatus.swift */; };
 		509CDC14D66889966247EED5 /* PowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05BC51503072B892C207A65 /* PowerTests.swift */; };
 		50B73E908D5953E04A184A68 /* FanArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF54EAF70286E6F711839F7D /* FanArtwork.swift */; };
@@ -136,6 +138,7 @@
 		F529946C0850481ED339497A /* TempRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41178B6E6D4D36EA1E9CDEB /* TempRecord.swift */; };
 		F5531069CB0494AEC65BE71E /* SystemStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7384B68E686407BF6FB7FB62 /* SystemStatus.swift */; };
 		F796A7BB9707CAAABBEBE1B5 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 48494175804CD0D7D347C384 /* AppIcon.icon */; };
+		FBDC35EE1B632E24C0600184 /* MacIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B7FB60A4BB8B38DDE62967 /* MacIdentity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -257,6 +260,7 @@
 		C2DBF809D47A309BC6098FE0 /* FannerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C41178B6E6D4D36EA1E9CDEB /* TempRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TempRecord.swift; sourceTree = "<group>"; };
 		C5570B62ADF12D3C325CB0F7 /* MenuBarSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarSettingsView.swift; sourceTree = "<group>"; };
+		C6B7FB60A4BB8B38DDE62967 /* MacIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacIdentity.swift; sourceTree = "<group>"; };
 		CEBD4346BD76B28C112399E1 /* update-tests */ = {isa = PBXFileReference; includeInIndex = 0; path = "update-tests"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D0BAE624C0D20646BAADD307 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		D18EA3EC6E409D005A070EBC /* FanControlStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControlStateTests.swift; sourceTree = "<group>"; };
@@ -306,6 +310,7 @@
 				773F469E49D0127EDCC35DF2 /* AppUpdate.swift */,
 				B79AC629986066A74A7BFF9C /* HelperClient.swift */,
 				8F37E02D4FF454F744B2E1ED /* Localization.swift */,
+				C6B7FB60A4BB8B38DDE62967 /* MacIdentity.swift */,
 				250BFA71FF6FF14F38CE1826 /* PowerConditions.swift */,
 				871A843D52BFDEE4297501B4 /* ProfileContextMonitor.swift */,
 				9449A58980B19AAE89A90885 /* SettingsSnapshot.swift */,
@@ -759,6 +764,7 @@
 				A3B11D43650B5D1347E9F392 /* FanViewModel.swift in Sources */,
 				E95F2E3B1D9F6D6542C9E1B2 /* HelperClient.swift in Sources */,
 				C623F9B26AEBA688FF7B73B4 /* Localization.swift in Sources */,
+				5036257D984A5F15DDD08CD0 /* MacIdentity.swift in Sources */,
 				E78CD89C0C864AEC11756332 /* MenuBarController.swift in Sources */,
 				DC853C603E50015B2F647F89 /* MenuBarSettingsView.swift in Sources */,
 				918C208FD206A9A9E94DA33D /* MenuContent.swift in Sources */,
@@ -832,6 +838,7 @@
 				1AA31D8A74FA99A8B9374571 /* FannerApp.swift in Sources */,
 				07C7BFB1B011B6A36DF569F3 /* HelperClient.swift in Sources */,
 				DB9BD8F4A5083654EBBAE591 /* Localization.swift in Sources */,
+				20F75220EF2950311545866A /* MacIdentity.swift in Sources */,
 				D4C685756C1E91A38DA356F8 /* MenuBarController.swift in Sources */,
 				8E944C59319FEDC0B7985938 /* MenuBarSettingsView.swift in Sources */,
 				992E65C011050678D60B24E0 /* MenuContent.swift in Sources */,
@@ -909,6 +916,7 @@
 				22EE37032FF359FF19A4A8AA /* FannerTests.swift in Sources */,
 				DC1DC0829844F4CDBDE95D04 /* HelperClient.swift in Sources */,
 				83C742C05456E3453CBE2669 /* Localization.swift in Sources */,
+				FBDC35EE1B632E24C0600184 /* MacIdentity.swift in Sources */,
 				1937D814378103ACAC8B0225 /* PowerConditions.swift in Sources */,
 				822F08FDC1D81869411F7521 /* ProfileContextMonitor.swift in Sources */,
 				19FE87282BE218AD83F46597 /* RefreshPolicy.swift in Sources */,

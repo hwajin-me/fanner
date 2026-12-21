@@ -83,6 +83,26 @@ let oldConditions = try JSONDecoder().decode(FanProfile.Conditions.self, from:
     Data(#"{"power":"any","lid":"any","onlyInLowPowerMode":false}"#.utf8))
 check(oldConditions == .init(), "older profiles require no network or location")
 check(!FanProfile.Conditions(lid: .open).matches(.init()), "a desktop has no open lid")
+let desk = "0123456789abcdef", laptop = "fedcba9876543210"
+let deskOnly = FanProfile.Conditions(device: desk)
+check(deskOnly.matches(.init(), context: .init(device: desk)), "a profile for this Mac matches here")
+check(!deskOnly.matches(.init(), context: .init(device: laptop)), "a profile for another Mac never matches")
+check(!deskOnly.matches(.init()), "a profile for one Mac needs to know this Mac")
+check(FanProfile.Conditions().matches(.init(), context: .init(device: laptop)), "profiles without a Mac match everywhere")
+let deskProfile = FanProfile(name: "Desk", conditions: .init(lid: .closed, device: desk), mode: .system)
+let laptopProfile = FanProfile(name: "Laptop", conditions: .init(device: laptop), mode: .fixed)
+let shared = [deskProfile, laptopProfile, FanProfile(id: FanProfile.defaultID, name: "Default")]
+check(ProfileSelector.select(from: shared, pinned: nil, state: PowerConditions(batteryLevel: 80, isLidClosed: true),
+                             context: .init(device: desk))?.name == "Desk", "each Mac picks its own profile")
+check(ProfileSelector.select(from: shared, pinned: nil, state: PowerConditions(batteryLevel: 80, isLidClosed: true),
+                             context: .init(device: laptop))?.name == "Laptop", "the other Mac picks its own")
+check(ProfileSelector.select(from: shared, pinned: deskProfile.id, state: PowerConditions(),
+                             context: .init(device: laptop))?.name == "Laptop", "a profile pinned for another Mac is ignored")
+let encodedDevice = try JSONEncoder().encode(deskOnly)
+check(try JSONDecoder().decode(FanProfile.Conditions.self, from: encodedDevice).device == desk, "the Mac is stored")
+check((try? JSONDecoder().decode(FanProfile.Conditions.self, from:
+    Data(#"{"power":"any","lid":"any","onlyInLowPowerMode":false,"device":"../x"}"#.utf8))) == nil,
+      "an invalid Mac identifier is refused, not ignored")
 check(FanProfile.Conditions(sleep: .asleep).matches(PowerConditions(isAsleep: true)), "display sleep profile while asleep")
 check(!FanProfile.Conditions(sleep: .asleep).matches(PowerConditions()), "display sleep profile while awake")
 check(!FanProfile.Conditions(sleep: .awake).matches(PowerConditions(isAsleep: true)), "awake profile while asleep")

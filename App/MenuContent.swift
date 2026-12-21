@@ -116,9 +116,9 @@ struct FanActions: View {
                 if viewModel.isRulesEngineEnabled {
                     let profile = viewModel.activeProfile.map { " · " + $0.displayName } ?? ""
                     Menu(L10n.text("Profile") + profile) {
-                        Picker("Profile", selection: $viewModel.pinnedProfileID) {
+                        Picker("Profile", selection: $viewModel.effectivePin) {
                             Text("Automatic").tag(UUID?.none)
-                            ForEach(viewModel.profiles.filter { $0.isEnabled }) {
+                            ForEach(viewModel.selectableProfiles) {
                                 Text($0.displayName).tag(Optional($0.id))
                             }
                         }

@@ -273,3 +273,9 @@
 "Check Login Items in System Settings and try again." = "请检查“系统设置”中的登录项，然后重试。";
 "Use the same percentage of each fan’s speed range." = "对每个风扇使用其转速范围的相同百分比。";
 "The helper tool in this copy of Fanner is not signed by its developer. Download Fanner again." = "此 Fanner 副本中的辅助工具未经开发者签名。请重新下载 Fanner。";
+"Mac" = "Mac";
+"Any Mac" = "任何 Mac";
+"This Mac (%@)" = "这台 Mac（%@）";
+"This Mac" = "这台 Mac";
+"Another Mac" = "另一台 Mac";
+"This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "此配置仅在通过 iCloud 共享它的那台 Mac 上使用。这台 Mac 不会使用它。";

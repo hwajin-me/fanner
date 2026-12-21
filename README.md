@@ -46,6 +46,7 @@ Fanner uses new local preferences. Optional iCloud sync retains the previous fol
 | Set a temporary speed | Open **Manual** in either menu and choose 20%, 40%, 50%, 80% or 100%. These presets apply to all fans and turn off profile control. Use the dashboard to adjust fans individually or link them. |
 | Follow a temperature curve | In **Profiles & Rules**, add a fan curve, choose the sensor, and drag points or enter exact values in the table. Enable **Control fans with profiles**. |
 | Switch automatically | Set conditions for power source, lid position, display sleep, battery level, Low Power Mode, Wi-Fi network or location. Choose **Automatic** in the profile picker to remove a manual pin. |
+| Different profiles on each Mac | With iCloud sync, set a profile's **Mac** condition to this Mac or another one. It applies only there; profiles for **Any Mac** apply everywhere. Each Mac's computer name is stored in `Fan Control/Macs/` in iCloud Drive. |
 | Quiet fans during sleep | **Automatic fan speed during sleep** in Settings is on by default: macOS controls the fans while the Mac sleeps, and profiles or manual speeds resume on wake. For a different setting while only the display sleeps, add a profile with **Display sleep: Display asleep**. |
 
 While any fan is manual, a watchdog in the helper tool returns the fans to macOS if the CPU or GPU stays at 97 °C or above and a manual fan runs below its maximum. It works even when Fanner is not running.

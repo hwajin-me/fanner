@@ -18,10 +18,10 @@ struct ProfileList: View {
                     .font(.headline)
                     .fixedSize()
                 Spacer()
-                Picker("Active profile", selection: $viewModel.pinnedProfileID) {
+                Picker("Active profile", selection: $viewModel.effectivePin) {
                     Text("Automatic").tag(UUID?.none)
                     Divider()
-                    ForEach(viewModel.profiles.filter { $0.isEnabled }) { Text($0.displayName).tag(Optional($0.id)) }
+                    ForEach(viewModel.selectableProfiles) { Text($0.displayName).tag(Optional($0.id)) }
                 }
                 .lineLimit(1)
                 .frame(maxWidth: 240)
@@ -128,7 +128,7 @@ struct ProfileList: View {
                             .help(profile.summary)
                     }
                     .lineLimit(1)
-                    if profile.id == viewModel.pinnedProfileID {
+                    if profile.id == viewModel.effectivePin {
                         Image(systemName: "pin.fill")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -253,6 +253,10 @@ extension FanProfile {
     var conditionSummary: String {
         if isDefault { return L10n.text("When no other profile applies") }
         var parts: [String] = []
+        if let device = conditions.device {
+            parts.append(device == MacIdentity.current ? L10n.text("This Mac")
+                         : MacIdentity.name(of: device) ?? L10n.text("Another Mac"))
+        }
         switch conditions.power {
         case .any: break
         case .battery: parts.append(L10n.text("On battery"))
@@ -338,6 +342,20 @@ struct ProfileEditor: View {
         Text("Active when all of these apply")
             .font(.callout)
             .foregroundStyle(.secondary)
+        row("Mac") {
+            Picker("Mac", selection: $profile.conditions.device) {
+                Text("Any Mac").tag(String?.none)
+                Text(verbatim: L10n.format("This Mac (%@)", MacIdentity.currentName)).tag(Optional(MacIdentity.current))
+                ForEach(otherMacs, id: \.id) { mac in Text(verbatim: mac.name).tag(Optional(mac.id)) }
+                if let device = profile.conditions.device, device != MacIdentity.current,
+                   !otherMacs.contains(where: { $0.id == device }) {
+                    Text("Another Mac").tag(Optional(device))
+                }
+            }
+        }
+        if let device = profile.conditions.device, device != MacIdentity.current {
+            caption("This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it.")
+        }
         row("Power source") {
             Picker("Power source", selection: $profile.conditions.power) {
                 Text("Any").tag(FanProfile.PowerSource.any)
@@ -370,6 +388,13 @@ struct ProfileEditor: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
         }
+    }
+
+    /// Other Macs that sync, by name.
+    private var otherMacs: [(id: String, name: String)] {
+        MacIdentity.knownMacs().filter { $0.key != MacIdentity.current }
+            .map { (id: $0.key, name: $0.value) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
