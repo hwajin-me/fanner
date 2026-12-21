@@ -8,11 +8,11 @@ cd "$(dirname "$0")/.."
 repository=hwajin-me/fanner
 version="${1:-}"
 # The keychain profile for notarytool. Create it once with:
-#   xcrun notarytool store-credentials fanner-notary --apple-id ID --team-id TEAM
+#   xcrun notarytool store-credentials fanner --apple-id ID --team-id TEAM
 # An older profile, from before the app was called Fanner, still works as a fallback.
 notary_works() { xcrun notarytool history --keychain-profile "$1" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} > /dev/null 2>&1; }
 if [[ -z ${NOTARY_PROFILE:-} ]]; then
-    NOTARY_PROFILE=fanner-notary
+    NOTARY_PROFILE=fanner
     notary_works "$NOTARY_PROFILE" || ! notary_works open-caffeine-notary || NOTARY_PROFILE=open-caffeine-notary
 fi
 export NOTARY_PROFILE
@@ -23,7 +23,7 @@ git_github() { git -c credential.helper= -c credential.helper='!gh auth git-cred
 
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $# -le 2 && ${2:---dry-run} == --dry-run ]] || fail 'Usage: scripts/release.sh MAJOR.MINOR.PATCH [--dry-run]'
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} > /dev/null \
-    || fail "The notary profile $NOTARY_PROFILE does not work. Create it with: xcrun notarytool store-credentials fanner-notary --apple-id ID --team-id TEAM"
+    || fail "The notary profile $NOTARY_PROFILE does not work. Create it with: xcrun notarytool store-credentials fanner --apple-id ID --team-id TEAM"
 if [[ ${2:-} != --dry-run ]]; then
     [[ -z $(git status --porcelain) && $(git branch --show-current) == main ]] || fail 'Release from a clean main branch.'
     git_github fetch -q "https://github.com/$repository.git" main
