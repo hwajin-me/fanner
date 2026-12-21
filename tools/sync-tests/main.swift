@@ -48,6 +48,12 @@ func refused(_ json: String) -> SettingsSnapshot.Failure? {
     do { _ = try SettingsSnapshot.decode(Data(json.utf8)); return nil } catch { return error as? SettingsSnapshot.Failure }
 }
 check(refused("{") == .unreadable, "damaged document")
+let damaged = store("c", speed: 5)
+damaged.set(Date(), forKey: "menuBarColor")
+damaged.set("yes", forKey: "linkedFans")
+let cleaned = SettingsSnapshot(defaults: damaged)
+check((try? cleaned.encode(modified: Date())) != nil, "damaged preferences do not stop encoding")
+check(cleaned.settings["menuBarColor"] == nil && cleaned.settings["linkedFans"] == nil, "values of the wrong type stay out")
 check(refused(#"{"version":5,"modified":1,"settings":{}}"#) == .newerVersion, "newer version")
 check(refused(#"{"version":4,"modified":1,"settings":{\#(profiles)}}"#) == nil, "profiles for one Mac")
 func writtenVersion(_ json: String) throws -> Int? {

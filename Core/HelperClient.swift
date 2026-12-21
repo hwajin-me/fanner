@@ -49,6 +49,8 @@ final class HelperClient: FanHelper, @unchecked Sendable {
         return [
             "set -e; umask 077",
             "/bin/mkdir -p -m 755 \(directory)",
+            // A copy left behind by an install that was stopped before its move.
+            "for stale in \(directory)/\(name).new.*; do if [ -f \"$stale\" ]; then /bin/chmod 0755 \"$stale\"; /bin/rm -f \"$stale\"; fi; done",
             "new=$(/usr/bin/mktemp \(directory)/\(name).new.XXXXXX)",
             "trap '/bin/rm -f \"$new\"' EXIT",
             "/bin/cat \(quoted) > \"$new\"",

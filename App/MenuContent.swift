@@ -118,6 +118,7 @@ struct FanActions: View {
                     Menu(L10n.text("Profile") + profile) {
                         Picker("Profile", selection: $viewModel.effectivePin) {
                             Text("Automatic").tag(UUID?.none)
+                            Divider()
                             ForEach(viewModel.selectableProfiles) {
                                 Text($0.displayName).tag(Optional($0.id))
                             }

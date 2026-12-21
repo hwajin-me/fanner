@@ -1,6 +1,6 @@
 //
 //  SMC.swift
-//  Fan Control
+//  Fanner
 //
 //  Created by Pair Programming Agent.
 //  Based on Serhiy Mytrovtsiy's SMC implementation for Stats.

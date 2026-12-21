@@ -574,5 +574,8 @@ struct MenuBarLabelContent: View {
                 MenuBarReadingText(title: title, widthSample: widthSample).fixedSize()
             }
         }
+        // VoiceOver reads the reading with the app's name, not a bare number.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title.map { L10n.text("Fanner") + ", " + $0 } ?? L10n.text("Fanner"))
     }
 }

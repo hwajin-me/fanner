@@ -191,6 +191,7 @@ struct RuleCard: View {
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(contrast == .increased ? .secondary : .tertiary)
                 .frame(width: 20, height: 28)
+                .accessibilityHidden(true)
                 .contentShape(Rectangle())
                 .draggable(rule.id.uuidString) {
                     Label(summary, systemImage: rule.sensor.icon)
@@ -299,7 +300,7 @@ struct RuleCard: View {
             Text(verbatim: "\(Int(value.wrappedValue))\(unit)")
                 .fontWeight(.medium)
                 .monospacedDigit()
-                .frame(width: 48, alignment: .trailing)
+                .frame(minWidth: 48, alignment: .trailing)
         }
         .font(.callout)
     }
@@ -363,7 +364,7 @@ struct FanResponseSettingsView: View {
             Text(verbatim: String(format: "%.1f %@", value.wrappedValue, unit))
                 .fontWeight(.medium)
                 .monospacedDigit()
-                .frame(width: 64, alignment: .trailing)
+                .frame(minWidth: 64, alignment: .trailing)
         }
         .font(.callout)
     }

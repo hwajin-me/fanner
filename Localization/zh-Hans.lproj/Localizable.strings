@@ -278,3 +278,5 @@
 "This Mac" = "这台 Mac";
 "Another Mac" = "另一台 Mac";
 "This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "此配置仅在通过 iCloud 共享它的那台 Mac 上使用。这台 Mac 不会使用它。";
+"While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "当规则请求转速时，从 80 °C 起风扇转速至少为 50%，从 90 °C 起以全速运转。";
+"Turn on Control fans with profiles to choose a profile." = "打开“使用配置控制风扇”以选择配置。";

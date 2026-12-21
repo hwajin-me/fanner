@@ -36,7 +36,11 @@ extension FanViewModel {
     /// The pin as this Mac sees it. A pin is shared through iCloud; one for a profile of
     /// another Mac means automatic here.
     var effectivePin: UUID? {
-        get { pinnedProfileID.flatMap { id in selectableProfiles.contains { $0.id == id } ? id : nil } }
+        get {
+            pinnedProfileID.flatMap { id in
+                profiles.contains { $0.id == id && $0.isEnabled && $0.conditions.isAvailable(on: MacIdentity.current) } ? id : nil
+            }
+        }
         set { pinnedProfileID = newValue }
     }
 

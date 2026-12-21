@@ -1,7 +1,9 @@
 import AppKit
 import Combine
+import os
 
-/// Keeps the shared settings in `iCloud Drive/Fan Control/Settings.json`. A plain file needs
+/// Keeps the shared settings in `iCloud Drive/Fan Control/Settings.json`. The folder keeps
+/// the app's former name, since renaming it would separate Macs with older versions. A plain file needs
 /// no iCloud entitlement, and people can see, copy or delete it.
 final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
     static let shared = CloudSync()
@@ -40,6 +42,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs", isDirectory: true)
     private static let folder = drive.appendingPathComponent("Fan Control", isDirectory: true)
     private static let file = folder.appendingPathComponent("Settings.json")
+    private static let log = Logger(subsystem: "us.myong.Fanner", category: "sync")
     private static let macsFolder = folder.appendingPathComponent("Macs", isDirectory: true)
 
     // MARK: - Switching on and off
@@ -278,7 +281,9 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         var listed = Set<String>()
         let keys: [URLResourceKey] = [.isRegularFileKey, .ubiquitousItemDownloadingStatusKey]
         let entries = ((try? files.contentsOfDirectory(at: Self.macsFolder, includingPropertiesForKeys: keys)) ?? [])
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            // This Mac's own file first, so that a crowded folder cannot push it past the limit.
+            .sorted { ($0.lastPathComponent == own + ".json" ? "" : $0.lastPathComponent)
+                < ($1.lastPathComponent == own + ".json" ? "" : $1.lastPathComponent) }
         for url in entries where url.pathExtension == "json" {
             let id = url.deletingPathExtension().lastPathComponent
             guard FanProfile.Conditions.validDevice(id), listed.count < 64 else { continue }
@@ -297,7 +302,14 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
             NSFileCoordinator(filePresenter: self).coordinate(
                 writingItemAt: Self.macsFolder.appendingPathComponent(own + ".json"), options: .forReplacing,
                 error: &coordinationError
-            ) { url in try? data.write(to: url, options: .atomic) }
+            ) { url in
+                do { try data.write(to: url, options: .atomic) } catch {
+                    Self.log.error("This Mac's name could not be stored: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+            if let coordinationError {
+                Self.log.error("This Mac's name could not be stored: \(coordinationError.localizedDescription, privacy: .public)")
+            }
         }
         names[own] = nil
         listed.remove(own)
@@ -308,7 +320,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
             let stored = MacIdentity.knownMacs(in: self.defaults).filter { $0.key != own }
             let merged = stored.filter { listed.contains($0.key) }.merging(names) { _, new in new }
             guard merged != stored else { return }
-            self.defaults.set(merged, forKey: MacIdentity.knownMacsKey)
+            MacIdentity.storeKnownMacs(merged, in: self.defaults)
         }
     }
 

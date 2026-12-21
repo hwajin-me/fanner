@@ -12,6 +12,15 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.7.1
+
+- Settings of the wrong type in the preferences file no longer crash iCloud sync; they are left out.
+- Authorizing removes a helper copy left behind by an install that was stopped midway.
+- Names of other Macs cannot contain control characters or text direction marks. This Mac's own name file is always read first.
+- VoiceOver reads the menu bar reading together with the app's name. The disabled profile picker explains why, rules profiles describe the minimum fan speed, and long Mac names and values in other languages are no longer clipped.
+- The list of known Macs is read once instead of on every redraw, and profile checks on every reading allocate nothing.
+
+
 ## 2.7.0
 
 - While a profile controls the fans, they run at least at 50% from 80 °C, rising to full speed at 90 °C, whatever the profile asks for. A quiet profile, one synced from another Mac or one chosen by a Wi-Fi name can no longer hold the fans low while the chip heats up.

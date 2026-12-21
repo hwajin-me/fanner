@@ -1,6 +1,6 @@
 //
 //  main.swift
-//  Fan Control Helper CLI
+//  Fanner SMC helper
 //
 
 import Darwin

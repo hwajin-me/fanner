@@ -26,7 +26,9 @@ struct ProfileList: View {
                 .lineLimit(1)
                 .frame(maxWidth: 240)
                 .disabled(!viewModel.isRulesEngineEnabled)
-                .help("Automatic chooses by conditions. Choose a profile to keep it active.")
+                .help(viewModel.isRulesEngineEnabled
+                      ? L10n.text("Automatic chooses by conditions. Choose a profile to keep it active.")
+                      : L10n.text("Turn on Control fans with profiles to choose a profile."))
                 addMenu
             }
 
@@ -95,6 +97,7 @@ struct ProfileList: View {
             Image(systemName: "line.3.horizontal")
                 .foregroundStyle(contrast == .increased ? .secondary : .tertiary)
                 .frame(width: 20, height: 28)
+                .accessibilityHidden(true)
                 .contentShape(Rectangle())
                 .draggable(profile.id.uuidString) {
                     Text(verbatim: profile.displayName)
@@ -319,6 +322,7 @@ struct ProfileEditor: View {
                 caption(profile.policy == .highest
                     ? "The order of the rules does not change the result."
                     : "Rules are checked from top to bottom. Requests of 90% or more always win, so that a higher rule cannot block protection from overheating.")
+                caption("While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C.")
             case .fixed:
                 HStack(spacing: 12) {
                     Text("Fan speed")
@@ -327,7 +331,7 @@ struct ProfileEditor: View {
                     Text(verbatim: "\(Int(profile.fixedSpeedPercent))%")
                         .fontWeight(.medium)
                         .monospacedDigit()
-                        .frame(width: 48, alignment: .trailing)
+                        .frame(minWidth: 48, alignment: .trailing)
                 }
                 caption("For safety, the fans run at least at 50% from 80 °C and at full speed from 90 °C.")
             case .system:
@@ -346,7 +350,9 @@ struct ProfileEditor: View {
             Picker("Mac", selection: $profile.conditions.device) {
                 Text("Any Mac").tag(String?.none)
                 Text(verbatim: L10n.format("This Mac (%@)", MacIdentity.currentName)).tag(Optional(MacIdentity.current))
-                ForEach(otherMacs, id: \.id) { mac in Text(verbatim: mac.name).tag(Optional(mac.id)) }
+                ForEach(otherMacs, id: \.id) { mac in
+                    Text(verbatim: mac.name).lineLimit(1).truncationMode(.middle).tag(Optional(mac.id))
+                }
                 if let device = profile.conditions.device, device != MacIdentity.current,
                    !otherMacs.contains(where: { $0.id == device }) {
                     Text("Another Mac").tag(Optional(device))
@@ -402,7 +408,8 @@ struct ProfileEditor: View {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            content().labelsHidden().fixedSize()
+            // Long names, such as of a Mac, are shortened instead of pushing the title away.
+            content().labelsHidden().fixedSize(horizontal: false, vertical: true).frame(maxWidth: 260, alignment: .trailing)
         }
     }
 

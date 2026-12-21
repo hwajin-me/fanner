@@ -277,3 +277,5 @@
 "This Mac" = "This Mac";
 "Another Mac" = "Another Mac";
 "This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it.";
+"While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C.";
+"Turn on Control fans with profiles to choose a profile." = "Turn on Control fans with profiles to choose a profile.";

@@ -174,7 +174,7 @@ struct FanCurveEditor: View {
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 48)
+                .frame(minWidth: 48)
             Text(verbatim: unit)
                 .foregroundStyle(.secondary)
                 .frame(width: 20, alignment: .leading)

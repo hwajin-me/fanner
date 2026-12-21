@@ -72,4 +72,11 @@ final class FanControlStateTests: XCTestCase {
         XCTAssertFalse(FanProfile.Conditions.validDevice("0123456789ABCDEF"), "uppercase is not produced")
         XCTAssertFalse(FanProfile.Conditions.validDevice("0123456789abcde"))
     }
+
+    func testMacNamesFromOtherMacsCannotDisguiseThemselves() {
+        XCTAssertTrue(MacIdentity.validName("Studio’s MacBook Pro"))
+        XCTAssertFalse(MacIdentity.validName("Desk\u{202E}orP kooBcaM"), "text direction override")
+        XCTAssertFalse(MacIdentity.validName("Desk\nMac"))
+        XCTAssertFalse(MacIdentity.validName(String(repeating: "M", count: 65)))
+    }
 }

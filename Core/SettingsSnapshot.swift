@@ -58,8 +58,14 @@ struct SettingsSnapshot: Equatable {
                 settings[key] = (value as? Data).flatMap { try? JSONSerialization.jsonObject(with: $0) }
             } else if let range = Self.numberRanges[key] {
                 settings[key] = (value as? Double).map { Self.clamp($0, to: range) }
-            } else {
-                settings[key] = value
+            } else if Self.flagKeys.contains(key) {
+                // Only values that the document can hold: a damaged preference of another
+                // type would make encoding raise an exception.
+                if let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() {
+                    settings[key] = number.boolValue
+                }
+            } else if let text = value as? String {
+                settings[key] = text
             }
         }
     }
@@ -125,12 +131,12 @@ struct SettingsSnapshot: Equatable {
     }
 
     func encode(modified: Date) throws -> Data {
-        try JSONSerialization.data(
-            withJSONObject: [
-                "version": requiredVersion, "modified": modified.timeIntervalSince1970, "settings": settings
-            ] as [String: Any],
-            options: [.prettyPrinted, .sortedKeys]
-        )
+        let document: [String: Any] = [
+            "version": requiredVersion, "modified": modified.timeIntervalSince1970, "settings": settings
+        ]
+        // JSONSerialization raises an exception, which Swift cannot catch, for other values.
+        guard JSONSerialization.isValidJSONObject(document) else { throw Failure.unreadable }
+        return try JSONSerialization.data(withJSONObject: document, options: [.prettyPrinted, .sortedKeys])
     }
 
     func apply(to defaults: UserDefaults) {

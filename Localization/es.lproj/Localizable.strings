@@ -277,3 +277,5 @@
 "This Mac" = "Este Mac";
 "Another Mac" = "Otro Mac";
 "This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "Este perfil solo se usa en ese Mac, que lo comparte a través de iCloud. Este Mac nunca lo usa.";
+"While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "Mientras una regla pide una velocidad, los ventiladores giran al menos al 50 % desde 80 °C y a máxima velocidad desde 90 °C.";
+"Turn on Control fans with profiles to choose a profile." = "Activa «Controlar los ventiladores con perfiles» para elegir un perfil.";

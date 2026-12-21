@@ -279,3 +279,5 @@
 "This Mac" = "이 Mac";
 "Another Mac" = "다른 Mac";
 "This profile is used only on that Mac, which shares it through iCloud. This Mac never uses it." = "이 프로필은 iCloud로 공유하는 해당 Mac에서만 사용됩니다. 이 Mac은 사용하지 않습니다.";
+"While a rule asks for a speed, the fans run at least at 50% from 80 °C and at full speed from 90 °C." = "규칙이 속도를 요청하는 동안, CPU 또는 GPU가 80 °C부터는 팬이 50% 이상, 90 °C부터는 최고 속도로 돌아갑니다.";
+"Turn on Control fans with profiles to choose a profile." = "프로필을 선택하려면 ‘프로필로 팬 제어’를 켜세요.";

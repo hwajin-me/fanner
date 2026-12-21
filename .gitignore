@@ -1,7 +1,7 @@
 # Build Products
 .build/
 *.app
-/Fan Control.app/
+*.profraw
 /smc-helper
 /FanControl
 /temp_test
