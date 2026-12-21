@@ -5,7 +5,8 @@ import Combine
 import ServiceManagement
 
 // MARK: - View Model
-class FanViewModel: ObservableObject {
+@MainActor
+final class FanViewModel: ObservableObject {
     // Navigation, application commands and profile editors do not need every
     // RPM change. Only the visible live pages subscribe to this object.
     // RPM changes should not cause layout of the scroll view or history chart.
@@ -197,7 +198,7 @@ class FanViewModel: ObservableObject {
     
     private let helper: FanHelper
     /// Runs on `smcQueue`.
-    private let readStatus: () -> SystemStatusJSON?
+    nonisolated private let readStatus: @Sendable () -> SystemStatusJSON?
     var isProfileControlRunning: Bool { isRulesEngineEnabled && isAuthorized }
     private var isAuthorizing = false
     private var hasPublishedReading = false
@@ -276,7 +277,7 @@ class FanViewModel: ObservableObject {
     }
 
     /// Tests pass a stand-in helper and readings, and start no timer.
-    init(helper: FanHelper = HelperClient(), readStatus: (() -> SystemStatusJSON?)? = nil, startsPolling: Bool = true) {
+    init(helper: FanHelper = HelperClient(), readStatus: (@Sendable () -> SystemStatusJSON?)? = nil, startsPolling: Bool = true) {
         self.helper = helper
         let smc = SMC.shared
         self.readStatus = readStatus ?? { SystemStatusReader.read(from: smc, allowSensorOnly: true) }
@@ -288,50 +289,58 @@ class FanViewModel: ObservableObject {
         observeMenus()
         for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.interfaceVisibilityChanged()
+                MainActor.assumeIsolated { self?.interfaceVisibilityChanged() }
             }
         }
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange,
                                                object: nil, queue: .main) { [weak self] _ in
-            guard let self, !self.sleepState.displays else { return }
-            self.smcQueue.async { self.powerNeedsRefresh = true }
-            self.updateStatus()
+            MainActor.assumeIsolated {
+                guard let self, !self.sleepState.displays else { return }
+                self.smcQueue.async { self.powerNeedsRefresh = true }
+                self.updateStatus()
+            }
         }
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.returnFansForSleep()
+            MainActor.assumeIsolated { self?.returnFansForSleep() }
         }
         workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            self.sleepState.system = false
-            // screensDidWake can arrive later. Until then a profile for awake displays
-            // would not match, and the fans would go to macOS for a moment.
-            self.setScreensSleeping(CGDisplayIsAsleep(CGMainDisplayID()) != 0)
-            self.profileControl.lastSetPercent = nil
-            self.readingGeneration += 1
-            self.live.temperatures.removeAll()
-            self.response.resetRuleResponse()
-            self.sanitizer = TemperatureSanitizer()
-            self.contextMonitor.reset()
-            self.smcQueue.async { self.smc.refreshAfterWake(); self.powerNeedsRefresh = true }
-            // Firmware may return manual fans to macOS during sleep; restore them.
-            if !self.manualControl.targets.isEmpty { self.manualControl.beginTakeover() }
-            self.profileControl.modeMismatchCounts.removeAll()
-            self.updateStatus()
+            MainActor.assumeIsolated { self?.didWake() }
         }
         workspace.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.setScreensSleeping(true)
+            MainActor.assumeIsolated { self?.setScreensSleeping(true) }
         }
         workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            self.setScreensSleeping(false)
-            self.menuReadings.update(self.live)
-            self.interfaceVisibilityChanged()
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.setScreensSleeping(false)
+                self.menuReadings.update(self.live)
+                self.interfaceVisibilityChanged()
+            }
         }
+        // Posted on the main thread, which waits for it before the app ends.
         NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: nil
-        ) { [weak self] _ in self?.terminate() }
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.terminate() } }
         if startsPolling { startPolling() }
+    }
+
+    private func didWake() {
+        sleepState.system = false
+        // screensDidWake can arrive later. Until then a profile for awake displays
+        // would not match, and the fans would go to macOS for a moment.
+        setScreensSleeping(CGDisplayIsAsleep(CGMainDisplayID()) != 0)
+        profileControl.lastSetPercent = nil
+        readingGeneration += 1
+        live.temperatures.removeAll()
+        response.resetRuleResponse()
+        sanitizer = TemperatureSanitizer()
+        contextMonitor.reset()
+        smcQueue.async { [smc] in smc.refreshAfterWake(); self.powerNeedsRefresh = true }
+        // Firmware may return manual fans to macOS during sleep; restore them.
+        if !manualControl.targets.isEmpty { manualControl.beginTakeover() }
+        profileControl.modeMismatchCounts.removeAll()
+        updateStatus()
     }
     
     private func setScreensSleeping(_ asleep: Bool) {
@@ -370,9 +379,11 @@ class FanViewModel: ObservableObject {
         }
         
         isAuthorizing = true
+        // The script is used on this one queue only, after it was made here.
+        nonisolated(unsafe) let script = appleScript
         DispatchQueue.global(qos: .userInitiated).async {
             var error: NSDictionary? = nil
-            appleScript.executeAndReturnError(&error)
+            script.executeAndReturnError(&error)
             
             DispatchQueue.main.async {
                 self.isAuthorizing = false
@@ -391,14 +402,15 @@ class FanViewModel: ObservableObject {
     
     // MARK: - Polling
 
-    private let smcQueue = DispatchQueue(label: "Fanner.smc", qos: .utility)
-    private let smc = SMC.shared
+    nonisolated private let smcQueue = DispatchQueue(label: "Fanner.smc", qos: .utility)
+    nonisolated private let smc = SMC.shared
 
     func startPolling(readImmediately: Bool = true) {
         timer?.invalidate()
         guard let interval = refreshPolicy.sensorInterval else { timer = nil; return }
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            self?.updateStatus()
+            // Scheduled on the main run loop.
+            MainActor.assumeIsolated { self?.updateStatus() }
         }
         // A generous tolerance lets macOS combine this with other wake-ups.
         timer.tolerance = interval * 0.2
@@ -460,17 +472,23 @@ class FanViewModel: ObservableObject {
             (NSMenu.didBeginTrackingNotification, true),
             (NSMenu.didEndTrackingNotification, false)
         ] {
+            // Menus track on the main thread, so this runs there without a hop.
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { [weak self] notification in
-                guard let self, let menu = notification.object as? NSMenu else { return }
-                let wasOpen = self.isMenuOpen
-                self.menuReadings.track(menu, open: isOpen)
-                guard wasOpen != self.isMenuOpen else { return }
-                self.menuTrackingChanged.send(self.isMenuOpen)
-                if !self.isMenuOpen {
-                    self.menuReadings.update(self.live)
-                    if self.isInterfaceVisible { self.publishLiveReading() }
-                }
+                let menu = notification.object as? NSMenu
+                MainActor.assumeIsolated { self?.menuTracking(menu, isOpen: isOpen) }
             }
+        }
+    }
+
+    private func menuTracking(_ menu: NSMenu?, isOpen: Bool) {
+        guard let menu else { return }
+        let wasOpen = isMenuOpen
+        menuReadings.track(menu, open: isOpen)
+        guard wasOpen != isMenuOpen else { return }
+        menuTrackingChanged.send(isMenuOpen)
+        if !isMenuOpen {
+            menuReadings.update(live)
+            if isInterfaceVisible { publishLiveReading() }
         }
     }
 
@@ -490,9 +508,9 @@ class FanViewModel: ObservableObject {
 
     /// Power source and lid state change rarely, and reading them costs IOKit and
     /// registry lookups. Only on `smcQueue`.
-    private var cachedPower: (conditions: PowerConditions, time: TimeInterval)?
-    private var powerNeedsRefresh = false
-    private func currentPowerConditions() -> PowerConditions {
+    nonisolated(unsafe) private var cachedPower: (conditions: PowerConditions, time: TimeInterval)?
+    nonisolated(unsafe) private var powerNeedsRefresh = false
+    nonisolated private func currentPowerConditions() -> PowerConditions {
         let now = ProcessInfo.processInfo.systemUptime
         if !powerNeedsRefresh, let cachedPower, now - cachedPower.time < 10 { return cachedPower.conditions }
         let conditions = PowerConditions.current()

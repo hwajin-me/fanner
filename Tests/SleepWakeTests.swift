@@ -48,6 +48,7 @@ private final class FakeSensors: @unchecked Sendable {
     }
 }
 
+@MainActor
 final class SleepWakeTests: XCTestCase {
     private let keys = ["fanProfiles", "triggerRules", "isRulesEngineEnabled", "pinnedProfile", "linkedFans",
                         FanViewModel.autoFansDuringSleepKey, FanViewModel.keepsFanSpeedsOnQuitKey, "tempHistory"]

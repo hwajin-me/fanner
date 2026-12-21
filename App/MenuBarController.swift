@@ -414,6 +414,7 @@ enum MenuBarIconRenderer {
 /// A status item can only show plain images, so animation means swapping prepared
 /// frames. The timer runs only while something has to move: at most 8 times a second
 /// for the fan and about twice a second for a dot, and by default not on battery.
+@MainActor
 final class MenuBarController: ObservableObject {
     @Published private(set) var image: NSImage?
     @Published private(set) var title: String?
@@ -523,8 +524,11 @@ final class MenuBarController: ObservableObject {
 
         timer?.invalidate()
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            guard let self else { return }
-            self.showFrame(self.frame + 1)
+            // Scheduled on the main run loop.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.showFrame(self.frame + 1)
+            }
         }
         timer.tolerance = interval * 0.15
         // Keep moving while a slider is dragged.

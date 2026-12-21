@@ -12,6 +12,11 @@ leornt/fix/autostart`). It is written for maintainers reviewing a future pull
 request, not as a replacement for the main README.
 
 
+## 2.5.3
+
+- Internal: the view model and the menu bar controller run on the main actor, so the compiler checks that their state is only changed on the main thread. Fan behavior is unchanged.
+
+
 ## 2.5.2
 
 - Internal: the fan control state is grouped into profile control, manual control and sleep, each with its own tests. Fan behavior is unchanged.

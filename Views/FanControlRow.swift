@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Also allows layout tests to render controls without touching the SMC.
+@MainActor
 protocol DashboardFanActions: AnyObject {
     func changeFanMode(fanId: Int, mode: Int)
     func changeFanSpeed(fanId: Int, fraction: Double)

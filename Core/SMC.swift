@@ -155,7 +155,8 @@ extension Float {
     }
 }
 
-public class SMC {
+/// Thread safe: every access to the connection takes `lock`.
+public class SMC: @unchecked Sendable {
     public static let shared = SMC()
     private let lock = NSRecursiveLock()
     private var absentKeys: Set<String> = []
