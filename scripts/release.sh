@@ -60,3 +60,7 @@ sed -i '' -E "s/^MARKETING_VERSION = .*/MARKETING_VERSION = $version/; s/^CURREN
 git commit -m "Release $version" -- "$config"
 git_github push --atomic "https://github.com/$repository.git" main "HEAD:refs/tags/v$version"
 gh release create "fanner-v$version" Fanner.dmg --repo "$distribution" --title "Fanner $version" --latest=false --notes-file "${NOTES_FILE:?Set NOTES_FILE to the Fanner release notes}"
+
+if [[ ${LEGACY_BRIDGE:-0} == 1 ]]; then
+    gh release create "v$version" Fanner.dmg --repo "$repository" --title "Fanner $version" --verify-tag --notes-file "$NOTES_FILE"
+fi

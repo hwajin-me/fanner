@@ -66,30 +66,24 @@ import Security
             request.setValue("Fanner", forHTTPHeaderField: "User-Agent")
             let (data, response) = try await session.data(for: request)
             guard let response = response as? HTTPURLResponse else { throw UpdateFailure.invalidResponse }
-            if response.statusCode == 404 {
-                state = .upToDate
-            } else {
-                let release: AppRelease
-                if response.statusCode == 429 || (response.statusCode == 403 &&
-                    response.value(forHTTPHeaderField: "X-RateLimit-Remaining") == "0") {
-                    let (cask, result) = try await session.data(from: AppUpdate.caskURL)
-                    guard (result as? HTTPURLResponse)?.statusCode == 200,
-                          result.url == AppUpdate.caskURL, let fallback = AppUpdate.caskRelease(cask)
-                    else { throw UpdateFailure.invalidResponse }
-                    release = fallback
-                } else {
-                    guard response.statusCode == 200 else { throw UpdateFailure.invalidResponse }
-                    release = try AppUpdate.parse(data)
-                }
-                guard !release.draft, !release.prerelease,
-                      AppUpdate.isNewer(release.tagName, than: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""),
-                      release.dmgAsset != nil else {
-                    state = .upToDate
-                    UserDefaults.standard.set(Date(), forKey: lastCheckKey)
-                    return
-                }
-                state = .available(release)
+            let release: AppRelease
+            switch response.statusCode {
+            case 200:
+                release = try AppUpdate.parse(data)
+            case 403, 404, 429:
+                let (cask, result) = try await session.data(from: AppUpdate.caskURL)
+                guard (result as? HTTPURLResponse)?.statusCode == 200,
+                      result.url == AppUpdate.caskURL, let fallback = AppUpdate.caskRelease(cask)
+                else { throw UpdateFailure.invalidResponse }
+                release = fallback
+            default:
+                throw UpdateFailure.invalidResponse
             }
+            guard !release.draft, !release.prerelease, release.dmgAsset != nil else {
+                throw UpdateFailure.invalidResponse
+            }
+            let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+            state = AppUpdate.isNewer(release.tagName, than: current) ? .available(release) : .upToDate
             UserDefaults.standard.set(Date(), forKey: lastCheckKey)
         } catch {
             state = .failed(L10n.format("Update check failed: %@", error.localizedDescription))
