@@ -1,11 +1,11 @@
 #!/bin/bash
-# Builds, signs, notarizes and publishes a version from this Mac. GitHub Actions then
-# updates the Homebrew cask. See docs/RELEASING.md.
+# Builds, signs, notarizes and publishes to the central distribution repository. See docs/RELEASING.md.
 #   scripts/release.sh 2.1.0 [--dry-run]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 repository=hwajin-me/fanner
+distribution=hwajin-me/homebrew-tap
 version="${1:-}"
 # The keychain profile for notarytool. Create it once with:
 #   xcrun notarytool store-credentials fanner --apple-id ID --team-id TEAM
@@ -25,10 +25,11 @@ git_github() { git -c credential.helper= -c credential.helper='!gh auth git-cred
 xcrun notarytool history --keychain-profile "$NOTARY_PROFILE" ${NOTARY_KEYCHAIN:+--keychain "$NOTARY_KEYCHAIN"} > /dev/null \
     || fail "The notary profile $NOTARY_PROFILE does not work. Create it with: xcrun notarytool store-credentials fanner --apple-id ID --team-id TEAM"
 if [[ ${2:-} != --dry-run ]]; then
+    [[ -s ${NOTES_FILE:-} ]] || fail 'Set NOTES_FILE to the Fanner release notes.'
     [[ -z $(git status --porcelain) && $(git branch --show-current) == main ]] || fail 'Release from a clean main branch.'
     git_github fetch -q "https://github.com/$repository.git" main
     [[ $(git rev-list --count HEAD..FETCH_HEAD) == 0 ]] || fail 'Pull first: GitHub has newer commits.'
-    ! gh release view "v$version" --repo "$repository" > /dev/null 2>&1 || fail "v$version is already published."
+    ! gh release view "fanner-v$version" --repo "$distribution" > /dev/null 2>&1 || fail "v$version is already published."
 fi
 
 scripts/test.sh
@@ -58,4 +59,4 @@ fi
 sed -i '' -E "s/^MARKETING_VERSION = .*/MARKETING_VERSION = $version/; s/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $build/" "$config"
 git commit -m "Release $version" -- "$config"
 git_github push --atomic "https://github.com/$repository.git" main "HEAD:refs/tags/v$version"
-gh release create "v$version" Fanner.dmg --repo "$repository" --title "v$version" --generate-notes --verify-tag
+gh release create "fanner-v$version" Fanner.dmg --repo "$distribution" --title "Fanner $version" --latest=false --notes-file "${NOTES_FILE:?Set NOTES_FILE to the Fanner release notes}"

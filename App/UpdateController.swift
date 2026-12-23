@@ -97,7 +97,7 @@ import Security
     }
 
     func openReleasePage() {
-        let url = URL(string: "https://github.com/\(AppUpdate.repository)/releases/latest")!
+        let url = URL(string: "https://github.com/\(AppUpdate.repository)/releases?q=fanner-v")!
         NSWorkspace.shared.open(url)
     }
 

@@ -1,11 +1,11 @@
 import Foundation
 
 enum AppUpdate {
-    static let repository = "hwajin-me/fanner"
-    static let latestReleaseURL = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
+    static let repository = "hwajin-me/homebrew-tap"
+    static let latestReleaseURL = URL(string: "https://raw.githubusercontent.com/hwajin-me/homebrew-tap/main/updates/fanner.json")!
     static let caskURL = URL(string: "https://raw.githubusercontent.com/\(repository)/main/Casks/fanner.rb")!
 
-    // Read only the two literal fields written by scripts/update-cask.sh. Never execute Ruby.
+    // Read only the two literal fields in the central tap. Never execute Ruby.
     static func caskRelease(_ data: Data) -> AppRelease? {
         guard data.count <= 16_384, let text = String(data: data, encoding: .utf8) else { return nil }
         let lines = text.components(separatedBy: .newlines)
@@ -19,8 +19,8 @@ enum AppUpdate {
               let version = literal("version"), version.count <= 48,
               version.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil,
               let hash = literal("sha256"),
-              let page = URL(string: "https://github.com/\(repository)/releases/tag/v\(version)"),
-              let url = URL(string: "https://github.com/\(repository)/releases/download/v\(version)/Fanner.dmg")
+              let page = URL(string: "https://github.com/\(repository)/releases/tag/fanner-v\(version)"),
+              let url = URL(string: "https://github.com/\(repository)/releases/download/fanner-v\(version)/Fanner.dmg")
         else { return nil }
         let asset = AppRelease.Asset(name: "Fanner.dmg", downloadURL: url, digest: "sha256:" + hash)
         guard asset.sha256 != nil else { return nil }

@@ -7,7 +7,7 @@ func check(_ value: Bool, _ label: String) {
     print(value ? "ok   \(label)" : "FAIL \(label)")
     if !value { failures += 1 }
 }
-let json = #"{"tag_name":"v2.10.1","html_url":"https://github.com/hwajin-me/fanner/releases/tag/v2.10.1","body":null,"draft":false,"prerelease":false,"assets":[{"name":"notes.zip","browser_download_url":"https://github.com/hwajin-me/fanner/releases/download/v2.10.1/notes.zip","digest":null},{"name":"Fanner.dmg","browser_download_url":"https://github.com/hwajin-me/fanner/releases/download/v2.10.1/Fanner.dmg","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}"#
+let json = #"{"tag_name":"v2.10.1","html_url":"https://github.com/hwajin-me/homebrew-tap/releases/tag/fanner-v2.10.1","body":null,"draft":false,"prerelease":false,"assets":[{"name":"notes.zip","browser_download_url":"https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2.10.1/notes.zip","digest":null},{"name":"Fanner.dmg","browser_download_url":"https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2.10.1/Fanner.dmg","digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}"#
 let release = try AppUpdate.parse(Data(json.utf8))
 check(release.tagName == "v2.10.1" && !release.draft && !release.prerelease, "release metadata")
 check(release.htmlURL.absoluteString.contains("/releases/tag/"), "release page")
@@ -35,7 +35,7 @@ for bad in [cask.replacingOccurrences(of: "sha256 \"", with: "sha256 \"!"),
 }
 let good = release.dmgAsset!.downloadURL
 check(AppUpdate.isTrustedDownloadURL(good), "release download URL")
-for invalid in ["http://github.com/hwajin-me/fanner/releases/download/v2/file.dmg", "https://github.com.evil.test/hwajin-me/fanner/releases/download/v2/file.dmg", "https://github.com/hwajin-me/fanner/releases/download/v2/../file.dmg", "https://github.com/hwajin-me/fanner/releases/download/v2%2ffile.dmg", "https://github.com/other/repo/releases/download/v2/file.dmg", "https://user@github.com/hwajin-me/fanner/releases/download/v2/file.dmg", "https://github.com:443/hwajin-me/fanner/releases/download/v2/file.dmg", "https://github.com/hwajin-me/fanner/releases/download/v2/file.dmg?query=1", "https://github.com/hwajin-me/fanner/releases/download/v2/file.dmg#fragment"] {
+for invalid in ["http://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg", "https://github.com.evil.test/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg", "https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2/../file.dmg", "https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2%2ffile.dmg", "https://github.com/other/repo/releases/download/fanner-v2/file.dmg", "https://user@github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg", "https://github.com:443/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg", "https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg?query=1", "https://github.com/hwajin-me/homebrew-tap/releases/download/fanner-v2/file.dmg#fragment"] {
     check(!AppUpdate.isTrustedDownloadURL(URL(string: invalid)!), "reject \(invalid)")
 }
 print(failures == 0 ? "All checks passed" : "\(failures) failed")

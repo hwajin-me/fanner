@@ -11,8 +11,8 @@ Monitor fan speeds and temperatures from the menu bar. Let macOS manage cooling,
 Install Fanner with Homebrew.
 
 ```sh
-brew tap hwajin-me/fanner https://github.com/hwajin-me/fanner.git
-brew install --cask hwajin-me/fanner/fanner
+brew tap hwajin-me/tap
+brew install --cask hwajin-me/tap/fanner
 ```
 
 Run `brew update` and `brew upgrade --cask --greedy fanner` to update. If you installed the former cask, first run `brew uninstall --cask fanny-fan-control` without `--zap` to keep preferences.
@@ -129,3 +129,5 @@ The local packaging script produces a universal app and helper targeting macOS 1
 The app supports English, French, German, Korean, Simplified Chinese and Spanish. See the [localization guide](docs/LOCALIZATION.md), [release guide](docs/RELEASING.md) and [fork change record](docs/FORK_CHANGELOG.md).
 
 [MIT License](LICENSE)
+
+Published downloads, Homebrew versions and release notes are managed in the [central distribution repository](https://github.com/hwajin-me/homebrew-tap).
