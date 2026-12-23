@@ -7,7 +7,7 @@ target covers it, so each file takes its best target. Usage:
 """
 import json, os, subprocess, sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 THRESHOLD_FILE = os.path.join(ROOT, "scripts", "coverage-threshold.json")
 # Pure logic that decides fan speeds, profiles and sync. Interface, SMC and helper code
 # need hardware or a window and are checked by hand.
@@ -29,7 +29,7 @@ def main():
     best = {}
     for target in report.get("targets", []):
         for entry in target.get("files", []):
-            path = os.path.relpath(entry["path"], ROOT)
+            path = os.path.relpath(os.path.realpath(entry["path"]), ROOT)
             if path in FILES and entry["executableLines"] > 0:
                 if path not in best or entry["coveredLines"] > best[path][0]:
                     best[path] = (entry["coveredLines"], entry["executableLines"])
