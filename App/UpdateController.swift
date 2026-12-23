@@ -120,9 +120,9 @@ import Security
             try fm.createDirectory(at: mount, withIntermediateDirectories: false)
             var request = URLRequest(url: asset.downloadURL)
             request.setValue("Fanner", forHTTPHeaderField: "User-Agent")
-            let (download, response) = try await session.download(for: request)
+            let (download, response) = try await session.download(for: request, delegate: UpdateRedirectGuard())
             guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-                  http.url?.scheme == "https" else { throw UpdateFailure.invalidResponse }
+                  UpdateRedirectGuard.allows(http.url) else { throw UpdateFailure.invalidResponse }
             let dmg = temporary.appendingPathComponent("update.dmg")
             try fm.moveItem(at: download, to: dmg)
             // Required: the signature check below is the trust anchor, and the checksum
@@ -222,5 +222,20 @@ private enum UpdateFailure: LocalizedError {
         case .diskImage: return L10n.text("The update disk image could not be mounted or ejected.")
         case .fansNotReleased: return L10n.text("The fans could not be returned to macOS. Try again.")
         }
+    }
+}
+
+
+private final class UpdateRedirectGuard: NSObject, URLSessionTaskDelegate {
+    static func allows(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https", url.user == nil, url.password == nil,
+              url.port == nil, let host = url.host else { return false }
+        return ["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com",
+                "github-releases.githubusercontent.com"].contains(host)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(Self.allows(request.url) ? request : nil)
     }
 }
