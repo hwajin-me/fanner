@@ -885,7 +885,8 @@ final class FanViewModel: ObservableObject {
             response.lastRuleEvaluationDate = now
         }
         let stabilizedPercent = response.deadbandedRuleTarget(toward: desiredPercent, now: now)
-        let filteredPercent = response.filteredRuleTarget(toward: stabilizedPercent, now: now)
+        let minimum = RuleEvaluator.minimumPercent(hottest: live.temperatures.hottest)
+        let filteredPercent = response.filteredRuleTarget(toward: stabilizedPercent, now: now, minimumPercent: minimum)
 
         // When all rules clear, ramp down to the physical fan minimum first, then
         // yield control back to macOS instead of switching to Auto abruptly.
@@ -894,6 +895,7 @@ final class FanViewModel: ObservableObject {
                 && (profileControl.lastSetPercent == nil || filteredPercent > profileControl.lastSetPercent!)
             if !profileControl.isApplied ||
                 profileControl.lastSetPercent == nil ||
+                profileControl.lastSetPercent! < minimum ||
                 requiresEmergencyIncrease ||
                 abs(filteredPercent - profileControl.lastSetPercent!) >= 0.1 {
                 applyRuleControl(filteredPercent)

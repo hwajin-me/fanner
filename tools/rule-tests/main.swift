@@ -161,6 +161,21 @@ check(response.filteredRuleTarget(toward: 0, now: start.addingTimeInterval(6)) =
 check(response.filteredRuleTarget(toward: 0, now: start.addingTimeInterval(8)) == 41, "fall accounts for elapsed time")
 check(response.filteredRuleTarget(toward: 100, now: start.addingTimeInterval(8)) == 100, "emergency bypasses slew")
 
+var protected = ThermalController()
+func protectedCommand(_ temperature: Double, second: Double) -> Double {
+    let now = start.addingTimeInterval(second)
+    let floor = RuleEvaluator.minimumPercent(hottest: temperature)
+    let target = protected.deadbandedRuleTarget(toward: max(20, floor), now: now)
+    return protected.filteredRuleTarget(toward: target, now: now, minimumPercent: floor)
+}
+check(protectedCommand(79, second: 0) == 20, "normal speed below the thermal floor")
+check(protectedCommand(80, second: 1) == 50, "thermal minimum bypasses the rise limiter")
+check(protectedCommand(80.5, second: 2) == 52.5, "thermal minimum bypasses a small-change deadband")
+check(protectedCommand(80.5, second: 62) == 52.5, "steady heat keeps the minimum")
+check(protectedCommand(90, second: 63) == 100, "full speed at 90 degrees")
+check(protected.filteredRuleTarget(toward: 20, now: start.addingTimeInterval(64)) == 97,
+      "cooling ramps down from the actual thermal command")
+
 var release = ThermalController()
 check(release.deadbandedRuleTarget(toward: 3.3, now: start) == 3.3, "small manual target accepted")
 check(release.deadbandedRuleTarget(toward: 0, now: start) == 3.3, "release still confirms cooling")

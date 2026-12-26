@@ -212,6 +212,7 @@
 "Try Again" = "Reintentar";
 "Cancel" = "Cancelar";
 "iCloud Drive is turned off on this Mac." = "iCloud Drive está desactivado en este Mac.";
+"Settings exceed the 1 MB iCloud sync limit. Reduce the number of profiles or rules." = "Los ajustes superan el límite de 1 MB de sincronización con iCloud. Reduce el número de perfiles o reglas.";
 "The settings in iCloud Drive could not be read." = "No se pudieron leer los ajustes de iCloud Drive.";
 "Another Mac uses a newer version. Update Fanner on this Mac." = "Otro Mac usa una versión más reciente. Actualiza Fanner en este Mac.";
 "Quiet" = "Silencioso";

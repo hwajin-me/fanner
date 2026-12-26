@@ -107,6 +107,19 @@ final class SleepWakeTests: XCTestCase {
         settle(0.2)
     }
 
+    func testFixedProfileHonorsMinimumAfterFiltering() {
+        let viewModel = makeViewModel(sensors: FakeSensors(mode: 3, cpu: 79))
+        startFixedProfile(viewModel, percent: 20)
+        read(viewModel)
+        wait(until: self.helper.manualCommands.last == "set 0 manual 2000")
+        sensors.set(mode: 1, target: 2000, cpu: 80)
+        read(viewModel)
+        wait(until: self.helper.manualCommands.last == "set 0 manual 3500")
+        sensors.set(mode: 1, target: 3500, cpu: 80.5)
+        read(viewModel)
+        wait(until: self.helper.manualCommands.last == "set 0 manual 3625")
+    }
+
     func testProfileReturnsFansForSleepAndResumesOnWake() {
         let viewModel = makeViewModel(sensors: FakeSensors(mode: 3))
         startFixedProfile(viewModel)

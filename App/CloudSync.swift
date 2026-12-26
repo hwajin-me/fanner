@@ -31,6 +31,13 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
     private let queue = DispatchQueue(label: "Fanner.cloud", qos: .utility)
     private var observers = Set<AnyCancellable>()
     private var lastLocal: SettingsSnapshot?
+    private var baseCache = SettingsSnapshot.BaseCache() // only on queue
+    private var cancellation = Progress(totalUnitCount: 1)
+    private struct Remote {
+        let snapshot: SettingsSnapshot
+        let modified: Date
+        let data: Data
+    }
     private var isSyncing = false
     private var needsAnotherPass = false
     /// Raised when synchronization is switched, so that answers to older requests are ignored.
@@ -55,6 +62,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         guard !isEnabled else { return }
         status = .syncing
         session += 1
+        offered = nil
         prepare()
         read { [weak self, session] result in
             guard let self, session == self.session else { return }
@@ -91,6 +99,8 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
     /// Leaves the file for the other Macs.
     func disable() {
         session += 1
+        cancellation.cancel()
+        cancellation = Progress(totalUnitCount: 1)
         isSyncing = false
         needsAnotherPass = false
         needsChoice = false
@@ -152,37 +162,50 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         }
     }
 
-    private func resolve(_ remote: (snapshot: SettingsSnapshot, modified: Date)?) {
-        let local = SettingsSnapshot(defaults: defaults)
-        let localChange = local == lastLocal ? defaults.object(forKey: Key.localChange) as? Date : Date()
-        switch SettingsSnapshot.action(
-            local: local, localChange: localChange,
-            remote: remote?.snapshot, remoteChange: remote?.modified, base: storedBase
-        ) {
-        case .nothing:
-            storeBase(local)
-            finish(.synced(Date()))
-        case .apply:
-            // Not reached: without a remote document the action is upload. Finishing keeps
-            // later passes from waiting on this one.
-            guard let remote else { finish(.synced(Date())); return }
-            remote.snapshot.apply(to: defaults)
-            didApplySettings()
-            // Loading can repair values; that is not a change by the user.
-            lastLocal = SettingsSnapshot(defaults: defaults)
-            storeBase(remote.snapshot)
-            finish(.synced(Date()))
-        case .upload:
-            write(local, modified: localChange ?? Date()) { [weak self, session] error in
-                guard let self, session == self.session else { return }
-                if let error {
-                    self.finish(.failed(error.localizedDescription))
-                } else {
-                    self.storeBase(local)
+    private func resolve(_ remote: Remote?) {
+        let input = SettingsSnapshot.Input(defaults: defaults)
+        let previous = lastLocal
+        let changed = defaults.object(forKey: Key.localChange) as? Date
+        let base = defaults.data(forKey: Key.base)
+        let now = Date()
+        queue.async { [weak self, session] in
+            guard let self else { return }
+            let local = SettingsSnapshot(input: input)
+            let localWasEdited = local != previous
+            let localChange = localWasEdited ? now : changed
+            let action = SettingsSnapshot.action(
+                local: local, localChange: localChange, remote: remote?.snapshot,
+                remoteChange: remote?.modified, base: self.baseCache.load(base)
+            )
+            DispatchQueue.main.async {
+                guard session == self.session else { return }
+                // Never apply a decision to settings edited while the queue was busy.
+                guard input == SettingsSnapshot.Input(defaults: self.defaults) else { self.retry(); return }
+                if localWasEdited {
+                    self.lastLocal = local
+                    self.defaults.set(now, forKey: Key.localChange)
+                }
+                switch action {
+                case .nothing, .apply:
+                    guard let remote else { self.retry(); return }
+                    if action == .apply {
+                        remote.snapshot.apply(to: self.defaults)
+                        self.didApplySettings()
+                        self.lastLocal = SettingsSnapshot(defaults: self.defaults)
+                    }
+                    if base != remote.data { self.defaults.set(remote.data, forKey: Key.base) }
                     self.finish(.synced(Date()))
+                case .upload:
+                    self.write(local, modified: localChange ?? now, expected: remote?.data)
                 }
             }
         }
+    }
+
+    private func retry() {
+        isSyncing = false
+        needsAnotherPass = false
+        sync()
     }
 
     private func finish(_ result: Status) {
@@ -194,12 +217,7 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         }
     }
 
-    private var storedBase: SettingsSnapshot? {
-        defaults.data(forKey: Key.base).flatMap { try? SettingsSnapshot.decode($0).snapshot }
-    }
-
     private func storeBase(_ snapshot: SettingsSnapshot) {
-        guard snapshot != storedBase else { return }
         defaults.set(try? snapshot.encode(modified: Date()), forKey: Key.base)
     }
 
@@ -207,35 +225,28 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
 
     /// Calls back on the main thread, with nil if iCloud has no settings yet. Reading waits
     /// for a download if needed, so it never runs on the main thread.
-    private func read(_ completion: @escaping (Result<(snapshot: SettingsSnapshot, modified: Date)?, Error>) -> Void) {
+    private func read(_ completion: @escaping (Result<Remote?, Error>) -> Void) {
         queue.async { [weak self] in
             self?.exchangeMacNames()
-            let result = Result { () throws -> (snapshot: SettingsSnapshot, modified: Date)? in
+            let result = Result { () throws -> Remote? in
                 let files = FileManager.default
                 guard files.fileExists(atPath: Self.drive.path) else { throw CloudSyncFailure.unavailable }
                 // Before macOS 14, a file that is not downloaded has only a hidden stand-in.
                 let standIn = Self.folder.appendingPathComponent(".Settings.json.icloud")
                 guard files.fileExists(atPath: Self.file.path) || files.fileExists(atPath: standIn.path) else { return nil }
                 var coordinationError: NSError?
-                var contents: Result<Data, Error>?
+                var contents: Result<Data?, Error>?
                 NSFileCoordinator(filePresenter: self).coordinate(readingItemAt: Self.file, error: &coordinationError) { url in
-                    contents = Result {
-                        // Settings are a few kilobytes. Only a regular file is read, and no
-                        // more than the limit, whatever its size claimed a moment before.
-                        guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
-                        else { throw CloudSyncFailure.unreadable }
-                        let limit = 1_000_000
-                        let handle = try FileHandle(forReadingFrom: url)
-                        defer { try? handle.close() }
-                        let data = try handle.read(upToCount: limit + 1) ?? Data()
-                        guard data.count <= limit else { throw CloudSyncFailure.unreadable }
-                        return data
-                    }
+                    contents = Result { try SettingsFile.read(at: url) }
                 }
                 if let coordinationError { throw coordinationError }
-                guard let data = try contents?.get() else { return nil }
                 do {
-                    return try SettingsSnapshot.decode(data)
+                    guard let contents else { throw CloudSyncFailure.unreadable }
+                    guard let data = try contents.get() else { return nil }
+                    let decoded = try SettingsSnapshot.decode(data)
+                    return Remote(snapshot: decoded.snapshot, modified: decoded.modified, data: data)
+                } catch SettingsFile.Failure.tooLarge {
+                    throw CloudSyncFailure.tooLarge
                 } catch SettingsSnapshot.Failure.newerVersion {
                     throw CloudSyncFailure.newerVersion
                 } catch {
@@ -246,23 +257,46 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
         }
     }
 
-    private func write(_ snapshot: SettingsSnapshot, modified: Date, completion: @escaping (Error?) -> Void) {
-        queue.async { [weak self] in
-            var failure: Error?
-            do {
+    private func write(_ snapshot: SettingsSnapshot, modified: Date, expected: Data?) {
+        queue.async { [weak self, session, cancellation] in
+            guard !cancellation.isCancelled else { return }
+            let result = Result { () throws -> Data in
                 let data = try snapshot.encode(modified: modified)
+                guard data.count <= SettingsFile.limit else { throw SettingsFile.Failure.tooLarge }
                 try FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
                 var coordinationError: NSError?
+                var writeResult: Result<Void, Error>?
                 NSFileCoordinator(filePresenter: self).coordinate(
                     writingItemAt: Self.file, options: .forReplacing, error: &coordinationError
                 ) { url in
-                    do { try data.write(to: url, options: .atomic) } catch { failure = error }
+                    // A different Mac may have changed the file since read(). Compare the
+                    // original bytes and replace under the same exclusive coordination.
+                    writeResult = Result {
+                        try SettingsFile.replace(at: url, expected: expected, with: data, cancellation: cancellation)
+                    }
                 }
-                failure = failure ?? coordinationError
-            } catch {
-                failure = error
+                if let coordinationError { throw coordinationError }
+                guard let writeResult else { throw CloudSyncFailure.unreadable }
+                try writeResult.get()
+                return data
             }
-            DispatchQueue.main.async { completion(failure) }
+            DispatchQueue.main.async {
+                guard let self, session == self.session else { return }
+                switch result {
+                case .success(let data):
+                    self.defaults.set(data, forKey: Key.base)
+                    self.finish(.synced(Date()))
+                case .failure(SettingsFile.Failure.changed), .failure(SettingsFile.Failure.placeholder):
+                    // A coordinated read can download a newly arrived placeholder.
+                    self.retry()
+                case .failure(SettingsFile.Failure.unreadable):
+                    self.finish(.failed(CloudSyncFailure.unreadable.localizedDescription))
+                case .failure(SettingsFile.Failure.tooLarge):
+                    self.finish(.failed(CloudSyncFailure.tooLarge.localizedDescription))
+                case .failure(let error):
+                    self.finish(.failed(error.localizedDescription))
+                }
+            }
         }
     }
 
@@ -350,10 +384,11 @@ final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
 }
 
 private enum CloudSyncFailure: LocalizedError {
-    case unavailable, unreadable, newerVersion
+    case unavailable, unreadable, newerVersion, tooLarge
 
     var errorDescription: String? {
         switch self {
+        case .tooLarge: return L10n.text("Settings exceed the 1 MB iCloud sync limit. Reduce the number of profiles or rules.")
         case .unavailable: return L10n.text("iCloud Drive is turned off on this Mac.")
         case .unreadable: return L10n.text("The settings in iCloud Drive could not be read.")
         case .newerVersion: return L10n.text("Another Mac uses a newer version. Update Fanner on this Mac.")

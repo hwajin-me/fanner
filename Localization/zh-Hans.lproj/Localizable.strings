@@ -213,6 +213,7 @@
 "Try Again" = "重试";
 "Cancel" = "取消";
 "iCloud Drive is turned off on this Mac." = "此 Mac 已关闭 iCloud 云盘。";
+"Settings exceed the 1 MB iCloud sync limit. Reduce the number of profiles or rules." = "设置超过了 iCloud 同步的 1 MB 限制。请减少配置或规则的数量。";
 "The settings in iCloud Drive could not be read." = "无法读取 iCloud 云盘中的设置。";
 "Another Mac uses a newer version. Update Fanner on this Mac." = "另一台 Mac 使用了更新的版本。请在此 Mac 上更新“风扇控制”。";
 "Quiet" = "安静";

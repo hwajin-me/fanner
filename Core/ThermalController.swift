@@ -117,7 +117,10 @@ struct ThermalController {
     /// maximum command change per second for a small or large temperature step.
     /// Heating uses a higher configurable rate than cooling by default, so the
     /// controller can react promptly to load while releasing fan speed gently.
-    mutating func filteredRuleTarget(toward desiredPercent: Double, now: Date) -> Double {
+    mutating func filteredRuleTarget(toward request: Double, now: Date, minimumPercent: Double = 0) -> Double {
+        // A thermal minimum applies to the command after both filters. Store the
+        // clamped result so cooling starts from the speed actually requested.
+        let desiredPercent = max(request, minimumPercent)
         defer { lastRuleEvaluationDate = now }
 
         guard let previous = filteredRuleTargetPercent,
@@ -139,7 +142,7 @@ struct ThermalController {
             ? maximumCommandRiseRatePercentPerSecond
             : maximumCommandFallRatePercentPerSecond
         let maximumChange = max(maximumRate, 0.1) * elapsed
-        let filtered = previous + min(max(change, -maximumChange), maximumChange)
+        let filtered = max(minimumPercent, previous + min(max(change, -maximumChange), maximumChange))
 
         filteredRuleTargetPercent = filtered
         return filtered

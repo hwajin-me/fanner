@@ -71,7 +71,9 @@ final class ProfileContextMonitor: NSObject, ObservableObject, CLLocationManager
         publish(.init())
     }
 
-    private func publish(_ next: ProfileContext) {
+    private func publish(_ sample: ProfileContext) {
+        var next = sample
+        next.device = MacIdentity.current
         guard value != next else { return }
         value = next
         changed()

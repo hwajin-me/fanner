@@ -50,10 +50,27 @@ struct SettingsSnapshot: Equatable {
 
     private var shared: [String: Any] { settings.filter { !Self.perMacKeys.contains($0.key) } }
 
-    init(defaults: UserDefaults) {
+    /// Capture the preferences together on the main thread. Keep profile JSON as
+    /// bytes until the sync queue needs it, and check for edits before applying.
+    struct Input: Equatable {
+        fileprivate let values: [String: Any]
+
+        init(defaults: UserDefaults) {
+            var result: [String: Any] = [:]
+            for key in SettingsSnapshot.keys { result[key] = defaults.object(forKey: key) }
+            values = result
+        }
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            NSDictionary(dictionary: lhs.values).isEqual(to: rhs.values)
+        }
+    }
+
+    init(defaults: UserDefaults) { self.init(input: Input(defaults: defaults)) }
+
+    init(input: Input) {
         settings = [:]
-        for key in Self.keys {
-            guard let value = defaults.object(forKey: key) else { continue }
+        for (key, value) in input.values {
             if Self.jsonKeys.contains(key) {
                 settings[key] = (value as? Data).flatMap { try? JSONSerialization.jsonObject(with: $0) }
             } else if let range = Self.numberRanges[key] {
@@ -67,6 +84,20 @@ struct SettingsSnapshot: Equatable {
             } else if let text = value as? String {
                 settings[key] = text
             }
+        }
+    }
+
+    /// Only the common ancestor is cached. The file itself is always read again.
+    struct BaseCache {
+        private var data: Data?
+        private var snapshot: SettingsSnapshot?
+
+        mutating func load(_ bytes: Data?) -> SettingsSnapshot? {
+            if bytes != data {
+                data = bytes
+                snapshot = bytes.flatMap { try? SettingsSnapshot.decode($0).snapshot }
+            }
+            return snapshot
         }
     }
 
@@ -163,5 +194,38 @@ struct SettingsSnapshot: Equatable {
         if local == base { return .apply }
         if remote == base { return .upload }
         return (localChange ?? .distantPast) > (remoteChange ?? .distantPast) ? .upload : .apply
+    }
+}
+
+/// Call inside a single coordinated accessor. A missing file is distinct from a
+/// placeholder, an unreadable document, or one a different writer just replaced.
+enum SettingsFile {
+    static let limit = 1_000_000
+    enum Failure: Error { case tooLarge, unreadable, placeholder, changed, cancelled }
+
+    static func read(at url: URL) throws -> Data? {
+        do {
+            guard try url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+            else { throw Failure.unreadable }
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            var data = Data()
+            while let chunk = try handle.read(upToCount: limit + 1 - data.count), !chunk.isEmpty {
+                data.append(chunk)
+                guard data.count <= limit else { throw Failure.tooLarge }
+            }
+            return data
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud")
+            guard !FileManager.default.fileExists(atPath: placeholder.path) else { throw Failure.placeholder }
+            return nil
+        }
+    }
+
+    static func replace(at url: URL, expected: Data?, with data: Data, cancellation: Progress) throws {
+        guard data.count <= limit else { throw Failure.tooLarge }
+        guard try read(at: url) == expected else { throw Failure.changed }
+        guard !cancellation.isCancelled else { throw Failure.cancelled }
+        try data.write(to: url, options: .atomic)
     }
 }

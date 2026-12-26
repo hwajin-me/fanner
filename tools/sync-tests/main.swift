@@ -118,6 +118,60 @@ check(second.object(forKey: "autoFansDuringSleep") as? Bool == false, "a v2 docu
 try SettingsSnapshot.decode(Data(#"{"version":3,"modified":1,"settings":{\#(profiles)}}"#.utf8)).snapshot.apply(to: second)
 check(second.object(forKey: "autoFansDuringSleep") == nil, "a v3 document without the setting resets it")
 
+func fileChecks() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let url = root.appendingPathComponent("Settings.json")
+    let token = Progress(totalUnitCount: 1)
+    let original = try a.encode(modified: old)
+    let newer = try b.encode(modified: new)
+    let upload = try c.encode(modified: old)
+    func rejected(_ expected: Data?, _ data: Data, _ reason: SettingsFile.Failure) -> Bool {
+        do {
+            try SettingsFile.replace(at: url, expected: expected, with: data, cancellation: token)
+            return false
+        } catch { return error as? SettingsFile.Failure == reason }
+    }
+    check(try SettingsFile.read(at: url) == nil, "missing file permits initial upload")
+    try SettingsFile.replace(at: url, expected: nil, with: original, cancellation: token)
+    let observed = try SettingsFile.read(at: url)
+    check(observed == original, "read returns the exact uploaded bytes")
+    try newer.write(to: url, options: .atomic)
+    check(rejected(nil, upload, .changed), "a concurrent initial upload wins")
+    check(rejected(observed, upload, .changed), "a concurrent edit requires fresh resolution")
+    check(try Data(contentsOf: url) == newer, "stale writes leave the newer file intact")
+    let current = try SettingsSnapshot.decode(Data(contentsOf: url))
+    check(action(c, old, current.snapshot, current.modified, a) == .apply, "retry applies the newer edit")
+    let boundary = Data(repeating: 65, count: SettingsFile.limit)
+    let oversized = boundary + Data([65])
+    check(rejected(newer, oversized, .tooLarge), "oversized upload rejected before replacement")
+    check(try Data(contentsOf: url) == newer, "size failure preserves the previous document")
+    try SettingsFile.replace(at: url, expected: newer, with: boundary, cancellation: token)
+    check(try SettingsFile.read(at: url) == boundary, "exactly one MB round-trips")
+    try oversized.write(to: url)
+    check(rejected(boundary, upload, .tooLarge), "an oversized remote document is not overwritten")
+    try FileManager.default.removeItem(at: url)
+    check(rejected(original, upload, .changed), "concurrent deletion invalidates the write")
+    let placeholder = root.appendingPathComponent(".Settings.json.icloud")
+    try Data().write(to: placeholder)
+    check(rejected(nil, upload, .placeholder), "an undownloaded placeholder requires a fresh coordinated read")
+    try FileManager.default.removeItem(at: placeholder)
+    token.cancel()
+    check(rejected(nil, upload, .cancelled) && !FileManager.default.fileExists(atPath: url.path),
+          "disabling sync cancels a queued replacement")
+
+    var cache = SettingsSnapshot.BaseCache()
+    check(cache.load(original) == a && cache.load(original) == a, "reuse the unchanged common ancestor")
+    check(cache.load(newer) == b && cache.load(nil) == nil, "replace and clear the cached ancestor")
+    check(cache.load(original) == a && cache.load(Data()) == nil, "invalid base cannot reuse stale values")
+    let captured = SettingsSnapshot.Input(defaults: first)
+    first.set("different", forKey: "menuBarIcon")
+    check(captured != SettingsSnapshot.Input(defaults: first), "edits during resolution invalidate the decision")
+    check(SettingsSnapshot(input: captured) != SettingsSnapshot(defaults: first), "input is a snapshot")
+}
+try fileChecks()
+
 for name in ["a", "b", "c", "d"] { UserDefaults.standard.removePersistentDomain(forName: "fanny.sync-tests.\(name)") }
 
 print(failures == 0 ? "All checks passed" : "\(failures) checks failed")

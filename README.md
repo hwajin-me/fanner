@@ -91,9 +91,9 @@ Under **Profiles & Rules**, edit a non-default profile. Enter the exact Wi-Fi na
 
 ### iCloud settings
 
-Enable **Settings → Sync settings with iCloud** on each Mac. The readable JSON document at `iCloud Drive/Fan Control/Settings.json` includes **saved SSIDs, place coordinates and radii**, profiles, rules, control enablement, pinned profile, response, linked fans, menu bar, chart, login, Dock and update preferences. Enabling profile control or pinning a profile can affect other authorized Macs. Live readings, current location, sensor history and macOS permissions stay local. When a shared login preference differs, choose **Apply on this Mac** in Settings to change local registration. macOS may require approval.
+Enable **Settings → Sync settings with iCloud** on each Mac. The readable JSON document at `iCloud Drive/Fan Control/Settings.json` includes **saved SSIDs, place coordinates and radii**, profiles, rules, pinned profile, response, linked fans, menu bar, chart, login, Dock and update preferences. Enable profile control separately on each Mac. A shared pin applies only on Macs eligible for that profile. Live readings, current location, sensor history and macOS permissions stay local. When a shared login preference differs, choose **Apply on this Mac** in Settings to change local registration. macOS may require approval.
 
-Update all Macs before editing shared settings. The app reads older documents and writes version 2 so older versions cannot silently ignore Wi-Fi or location conditions.
+Update all Macs before editing shared settings. Fanner reads older documents and writes version 3, or version 4 when a profile is limited to one Mac. The shared file is limited to 1 MB. If an edit exceeds the limit, Fanner keeps the previous file and reports an error. Reduce the number of profiles or rules before retrying.
 
 ## Uninstall
 
