@@ -420,3 +420,18 @@ struct ProfileEditor: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+#if DEBUG
+#Preview("Profiles") {
+    FannerPreview(.hot) { model in
+        ProfileList(viewModel: model).padding()
+    }.frame(width: 640, height: 340)
+}
+
+#Preview("Edit profile") {
+    FannerPreview { model in
+        ProfileEditor(monitor: model.contextMonitor, profile: model.binding(forProfile: model.editedProfileID)).padding()
+    }.frame(width: 650, height: 600).allowsHitTesting(false)
+}
+
+#endif

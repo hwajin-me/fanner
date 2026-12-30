@@ -86,7 +86,7 @@ final class FanViewModel: ObservableObject {
     }
     @Published var errorMessage: String? = nil
     @Published var loginChangeFailed = false
-    @Published var isAutoStart: Bool = SMAppService.mainApp.status == .enabled
+    @Published var isAutoStart: Bool = false
     @Published var runInAccessoryMode: Bool = UserDefaults.standard.bool(forKey: "runInAccessoryMode") {
         didSet {
             UserDefaults.standard.set(runInAccessoryMode, forKey: "runInAccessoryMode")
@@ -122,7 +122,7 @@ final class FanViewModel: ObservableObject {
     }
     @Published var activeProfileID: UUID?
     let contextMonitor = ProfileContextMonitor()
-    private(set) var powerConditions = PowerConditions.current()
+    private(set) var powerConditions = PowerConditions()
 
     /// The rule currently deciding the fan speed, for highlighting it in the list.
     @Published private(set) var activeRuleID: UUID? = nil
@@ -277,8 +277,64 @@ final class FanViewModel: ObservableObject {
     }
 
     /// Tests pass a stand-in helper and readings, and start no timer.
+    #if DEBUG
+    private(set) var isPreview = false
+
+    init(preview scenario: PreviewScenario) {
+        isPreview = true
+        helper = PreviewHelper()
+        readStatus = { nil }
+        isLoadingProfiles = true // Keep interactive edits in memory.
+        let hot = scenario == .hot
+        let cpu = hot ? 94.0 : 62.0
+        let state: FanAvailability
+        switch scenario {
+        case .loading: state = .loading
+        case .offline: state = .unavailable
+        case .fanless: state = .fanless
+        default: state = .available
+        }
+        let fans = state == .available ? [
+            FanJSON(id: 0, name: "Left", currentSpeed: hot ? 5600 : 2240, minSpeed: 1200,
+                    maxSpeed: 6000, targetSpeed: hot ? 5800 : 2300, mode: 0),
+            FanJSON(id: 1, name: "Right", currentSpeed: hot ? 5400 : 3100, minSpeed: 1100,
+                    maxSpeed: 5800, targetSpeed: hot ? 5600 : 3200, mode: 1)
+        ] : []
+        let empty = scenario == .loading || scenario == .offline
+        let now = Date()
+        var records: [TempRecord] = []
+        if !empty {
+            for minute in 0...60 {
+                let value = cpu + 7 * sin(Double(minute) / 5)
+                records.append(TempRecord(timestamp: now.addingTimeInterval(Double(minute - 60) * 60),
+                    cpu: value, gpu: value - 9, battery: 33, fanTargetPercent: fans.isEmpty ? nil : value - 20))
+            }
+        }
+        let rules = [TriggerRule(ruleType: .curve), TriggerRule(sensor: .gpu, thresholdTemp: 70),
+                     TriggerRule(isEnabled: false, sensor: .battery)]
+        let profile = FanProfile(name: "Video editing", rules: rules)
+        _profiles = Published(initialValue: [profile, FanProfile(id: FanProfile.defaultID, name: "Default")])
+        _editedProfileID = Published(initialValue: profile.id)
+        _activeProfileID = Published(initialValue: profile.id)
+        _pinnedProfileID = Published(initialValue: nil)
+        _isRulesEngineEnabled = Published(initialValue: hot)
+        _activeRuleID = Published(initialValue: hot ? rules.first?.id : nil)
+        _isAuthorized = Published(initialValue: scenario != .locked)
+        _hasFans = Published(initialValue: !fans.isEmpty)
+        _linkedFans = Published(initialValue: false)
+        _runInAccessoryMode = Published(initialValue: false)
+        live = Reading(fans: fans, availability: state,
+                       temperatures: empty ? [:] : [.cpu: cpu, .gpu: cpu - 9, .battery: 33])
+        contextMonitor.simulateDeniedAccess()
+        windowReadings.update(live, history: records, power: PowerConditions())
+        menuReadings.update(live)
+    }
+    #endif
+
     init(helper: FanHelper = HelperClient(), readStatus: (@Sendable () -> SystemStatusJSON?)? = nil, startsPolling: Bool = true) {
         self.helper = helper
+        isAutoStart = SMAppService.mainApp.status == .enabled
+        powerConditions = .current()
         let smc = SMC.shared
         self.readStatus = readStatus ?? { SystemStatusReader.read(from: smc, allowSensorOnly: true) }
         contextMonitor.changed = { [weak self] in self?.updateActiveProfile() }
@@ -403,7 +459,7 @@ final class FanViewModel: ObservableObject {
     // MARK: - Polling
 
     nonisolated private let smcQueue = DispatchQueue(label: "Fanner.smc", qos: .utility)
-    nonisolated private let smc = SMC.shared
+    nonisolated private var smc: SMC { SMC.shared }
 
     func startPolling(readImmediately: Bool = true) {
         timer?.invalidate()
@@ -421,6 +477,9 @@ final class FanViewModel: ObservableObject {
     }
 
     private func restartPollingIfNeeded() {
+        #if DEBUG
+        guard !isPreview else { return }
+        #endif
         let interval = refreshPolicy.sensorInterval
         guard timer?.timeInterval != interval else { return }
         let faster = interval.map { $0 < (timer?.timeInterval ?? .infinity) } ?? false
@@ -920,3 +979,39 @@ final class FanViewModel: ObservableObject {
     
     // MARK: - Temperature History Management
 }
+
+#if DEBUG
+// MARK: - Canvas fixtures. Edit the values here to change every preview.
+enum PreviewScenario {
+    case dual, hot, locked, fanless, loading, offline
+}
+
+private final class PreviewHelper: FanHelper {
+    func set(fan: Int, mode: Int, speed: Int?, completion: @escaping (Bool) -> Void) { completion(true) }
+    func reset(completion: @escaping (Bool) -> Void) { completion(true) }
+    func resetAllSync(timeout: TimeInterval) -> Bool { true }
+    func waitUntilIdle(timeout: TimeInterval) -> Bool { true }
+    func cancelPending() {}
+}
+
+@MainActor
+struct FannerPreview<Content: View>: View {
+    @StateObject private var model: FanViewModel
+    private let content: (FanViewModel) -> Content
+
+    init(_ scenario: PreviewScenario = .dual, @ViewBuilder content: @escaping (FanViewModel) -> Content) {
+        _model = StateObject(wrappedValue: FanViewModel(preview: scenario))
+        self.content = content
+    }
+
+    var body: some View {
+        content(model)
+            .defaultAppStorage(CanvasStorage.defaults)
+    }
+
+}
+
+private enum CanvasStorage {
+    static let defaults = UserDefaults(suiteName: "Fanner.Canvas")!
+}
+#endif

@@ -157,3 +157,14 @@ struct GlassGroup<Content: View>: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Glass buttons") {
+    GlassGroup {
+        HStack {
+            Button("Cancel") {}
+            Button("Apply") {}.buttonStyle(.borderedProminent)
+        }
+    }.padding()
+}
+#endif

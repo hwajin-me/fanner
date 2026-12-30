@@ -19,3 +19,10 @@ struct FanGauge: View, Equatable {
         .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+#Preview("Idle · normal · maximum") {
+    HStack { ForEach([0, 48, 100], id: \.self) { FanGauge(percent: $0) } }.padding()
+}
+
+#endif

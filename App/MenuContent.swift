@@ -161,3 +161,18 @@ extension FanViewModel {
         }
     }
 }
+
+#if DEBUG
+#Preview("Fan actions") {
+    FannerPreview(.dual) { model in
+        MenuContent(viewModel: model, readings: model.menuReadings)
+    }.frame(width: 320, height: 560).allowsHitTesting(false)
+}
+
+#Preview("No fans") {
+    FannerPreview(.fanless) { model in
+        MenuContent(viewModel: model, readings: model.menuReadings)
+    }.frame(width: 320, height: 560).allowsHitTesting(false)
+}
+
+#endif

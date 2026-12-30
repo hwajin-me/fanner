@@ -8,6 +8,14 @@ struct FannerApp: App {
     private let menuBar: MenuBarController
 
     init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            let model = FanViewModel(preview: .dual)
+            _viewModel = StateObject(wrappedValue: model)
+            menuBar = MenuBarController(viewModel: model)
+            return
+        }
+        #endif
         let viewModel = FanViewModel()
         _viewModel = StateObject(wrappedValue: viewModel)
         menuBar = MenuBarController(viewModel: viewModel)

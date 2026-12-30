@@ -35,6 +35,9 @@ struct ContentView: View {
         }
         .frame(minWidth: 780, minHeight: 560)
         .background(WindowAccessor { window in
+            #if DEBUG
+            guard !viewModel.isPreview else { return }
+            #endif
             MainWindowDelegate.shared.attach(to: window) { viewModel.setWindowVisible($0) }
         })
     }
@@ -304,6 +307,9 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .onAppear {
+            #if DEBUG
+            guard !viewModel.isPreview else { return }
+            #endif
             viewModel.isAutoStart = SMAppService.mainApp.status == .enabled
         }
     }
@@ -383,3 +389,48 @@ class MainWindowDelegate: NSObject, NSWindowDelegate {
         return false
     }
 }
+
+#if DEBUG
+#Preview("Main window") {
+    FannerPreview { model in
+        ContentView(viewModel: model)
+    }.frame(width: 980, height: 820).allowsHitTesting(false)
+}
+
+#Preview("High load") {
+    FannerPreview(.hot) { model in
+        DashboardView(viewModel: model, readings: model.windowReadings.dashboard)
+    }.frame(width: 740, height: 760).allowsHitTesting(false)
+}
+
+#Preview("Authorization required") {
+    FannerPreview(.locked) { model in
+        DashboardView(viewModel: model, readings: model.windowReadings.dashboard)
+    }.frame(width: 740, height: 760).allowsHitTesting(false)
+}
+
+#Preview("Fanless Mac") {
+    FannerPreview(.fanless) { model in
+        DashboardView(viewModel: model, readings: model.windowReadings.dashboard)
+    }.frame(width: 740, height: 760).allowsHitTesting(false)
+}
+
+#Preview("Loading") {
+    FannerPreview(.loading) { model in
+        DashboardView(viewModel: model, readings: model.windowReadings.dashboard)
+    }.frame(width: 740, height: 760).allowsHitTesting(false)
+}
+
+#Preview("Unavailable") {
+    FannerPreview(.offline) { model in
+        DashboardView(viewModel: model, readings: model.windowReadings.dashboard)
+    }.frame(width: 740, height: 760).allowsHitTesting(false)
+}
+
+#Preview("Settings") {
+    FannerPreview { model in
+        SettingsView(viewModel: model)
+    }.frame(width: 720, height: 800).allowsHitTesting(false)
+}
+
+#endif

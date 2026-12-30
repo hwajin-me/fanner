@@ -261,3 +261,18 @@ private struct AnimatedMenuBarIcon: View {
         }
     }
 }
+
+#if DEBUG
+#Preview("Menu bar appearance") {
+    FannerPreview(.dual) { model in
+        MenuBarSettingsView(viewModel: model, readings: model.windowReadings)
+    }.frame(width: 700, height: 780)
+}
+
+#endif
+
+#if DEBUG
+#Preview("Fan styles") {
+    FannerPreview { _ in FanStylePicker().padding() }
+}
+#endif

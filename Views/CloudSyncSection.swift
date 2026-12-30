@@ -46,3 +46,26 @@ struct CloudSyncSection: View {
         }
     }
 }
+
+#if DEBUG
+private extension CloudSyncSection {
+    init(preview value: CloudSync.Status) {
+        _sync = ObservedObject(wrappedValue: .preview(value))
+    }
+}
+
+#Preview("Syncing") {
+    Form { CloudSyncSection(preview: .syncing) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+
+#Preview("Synced") {
+    Form { CloudSyncSection(preview: .synced(Date())) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+
+#Preview("Offline") {
+    Form { CloudSyncSection(preview: .failed("iCloud Drive unavailable")) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+#endif

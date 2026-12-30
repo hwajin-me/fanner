@@ -5,6 +5,14 @@ import Foundation
 import Security
 
 @MainActor final class UpdateController: ObservableObject {
+    #if DEBUG
+    static func preview(_ value: State) -> UpdateController {
+        let service = UpdateController()
+        service.state = value
+        return service
+    }
+    #endif
+
     static let shared = UpdateController()
 
     enum State {

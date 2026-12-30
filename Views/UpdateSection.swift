@@ -74,3 +74,26 @@ struct UpdateSection: View {
         }
     }
 }
+
+#if DEBUG
+private extension UpdateSection {
+    init(preview value: UpdateController.State) {
+        _updates = ObservedObject(wrappedValue: .preview(value))
+    }
+}
+
+#Preview("Checking") {
+    Form { UpdateSection(preview: .checking) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+
+#Preview("Current") {
+    Form { UpdateSection(preview: .upToDate) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+
+#Preview("Offline") {
+    Form { UpdateSection(preview: .failed("Network unavailable")) }
+        .formStyle(.grouped).frame(width: 560, height: 240).allowsHitTesting(false)
+}
+#endif

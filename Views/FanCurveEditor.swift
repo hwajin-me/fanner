@@ -529,3 +529,22 @@ struct RuleSparkline: View {
         .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+@available(macOS 14.0, *)
+#Preview("Linear · drag points") {
+    @Previewable @State var rule = TriggerRule(ruleType: .curve, interpolation: .linear)
+    FanCurveEditor(rule: $rule, currentTemp: 68).padding().frame(width: 620)
+}
+
+@available(macOS 14.0, *)
+#Preview("Stepped · no reading") {
+    @Previewable @State var rule = TriggerRule(ruleType: .curve, interpolation: .stepped)
+    FanCurveEditor(rule: $rule, currentTemp: nil).padding().frame(width: 620)
+}
+
+#Preview("Sparkline") {
+    RuleSparkline(rule: TriggerRule(ruleType: .curve)).frame(width: 120, height: 40).padding()
+}
+
+#endif

@@ -6,6 +6,15 @@ import os
 /// the app's former name, since renaming it would separate Macs with older versions. A plain file needs
 /// no iCloud entitlement, and people can see, copy or delete it.
 final class CloudSync: NSObject, ObservableObject, NSFilePresenter {
+    #if DEBUG
+    static func preview(_ value: Status) -> CloudSync {
+        let service = CloudSync()
+        service.isEnabled = true
+        service.status = value
+        return service
+    }
+    #endif
+
     static let shared = CloudSync()
 
     enum Status: Equatable { case idle, syncing, synced(Date), failed(String) }

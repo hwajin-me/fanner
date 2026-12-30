@@ -603,3 +603,30 @@ struct TempHistoryChartView: View, Equatable {
         cursor.move(to: nearest)
     }
 }
+
+#if DEBUG
+#Preview("One hour") {
+    FannerPreview(.dual) { model in
+        let data = model.windowReadings.dashboard
+        TempHistoryChartView(history: data.history, sensors: data.sensors,
+                             hasFans: model.hasFans, timeBucket: data.timeBucket).padding()
+    }.frame(width: 700, height: 420)
+}
+
+#Preview("Empty") {
+    FannerPreview(.loading) { model in
+        let data = model.windowReadings.dashboard
+        TempHistoryChartView(history: data.history, sensors: data.sensors,
+                             hasFans: model.hasFans, timeBucket: data.timeBucket).padding()
+    }.frame(width: 700, height: 420)
+}
+
+#Preview("Sensors only") {
+    FannerPreview(.fanless) { model in
+        let data = model.windowReadings.dashboard
+        TempHistoryChartView(history: data.history, sensors: data.sensors,
+                             hasFans: model.hasFans, timeBucket: data.timeBucket).padding()
+    }.frame(width: 700, height: 420)
+}
+
+#endif

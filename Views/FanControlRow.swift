@@ -225,3 +225,30 @@ struct FanControls: View, Equatable {
         }
     }
 }
+
+#if DEBUG
+#Preview("Automatic and manual") {
+    FannerPreview(.dual) { model in
+        VStack {
+            ForEach(model.live.fans) { FanControlRow(fan: $0, viewModel: model) }
+        }.padding()
+    }.frame(width: 620, height: 300).allowsHitTesting(false)
+}
+
+#Preview("Locked") {
+    FannerPreview(.locked) { model in
+        VStack {
+            ForEach(model.live.fans) { FanControlRow(fan: $0, viewModel: model) }
+        }.padding()
+    }.frame(width: 620, height: 300).allowsHitTesting(false)
+}
+
+#Preview("Rule control") {
+    FannerPreview(.hot) { model in
+        VStack {
+            ForEach(model.live.fans) { FanControlRow(fan: $0, viewModel: model) }
+        }.padding()
+    }.frame(width: 620, height: 300).allowsHitTesting(false)
+}
+
+#endif

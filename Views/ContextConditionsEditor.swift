@@ -102,3 +102,21 @@ struct LocationAccessNotice: View {
         }
     }
 }
+
+#if DEBUG
+@available(macOS 14.0, *)
+#Preview("Battery conditions") {
+    @Previewable @State var conditions = FanProfile.Conditions(power: .battery)
+    FannerPreview { model in
+        ContextConditionsEditor(conditions: $conditions, monitor: model.contextMonitor)
+    }.padding().frame(width: 580).allowsHitTesting(false)
+}
+
+#endif
+
+#if DEBUG
+#Preview("Location permission") {
+    FannerPreview { model in LocationAccessNotice(monitor: model.contextMonitor).padding() }
+        .allowsHitTesting(false)
+}
+#endif

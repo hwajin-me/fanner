@@ -431,6 +431,12 @@ final class MenuBarController: ObservableObject {
 
     init(viewModel: FanViewModel) {
         self.viewModel = viewModel
+        #if DEBUG
+        if viewModel.isPreview {
+            title = "2,240 RPM"
+            return
+        }
+        #endif
 
         viewModel.menuTrackingChanged
             .sink { [weak self] tracking in
@@ -579,3 +585,17 @@ struct MenuBarLabelContent: View {
         .accessibilityLabel(title.map { L10n.text("Fanner") + ", " + $0 } ?? L10n.text("Fanner"))
     }
 }
+
+#if DEBUG
+#Preview("Status item") {
+    MenuBarLabelContent(image: NSImage(systemSymbolName: "fan", accessibilityDescription: nil),
+                        title: "2,240 RPM  62°C", widthSample: "6,000 RPM  99°C").padding()
+}
+
+#endif
+
+#if DEBUG
+#Preview("Live label") {
+    FannerPreview { model in MenuBarLabel(controller: MenuBarController(viewModel: model)).padding() }
+}
+#endif

@@ -369,3 +369,27 @@ struct FanResponseSettingsView: View {
         .font(.callout)
     }
 }
+
+#if DEBUG
+#Preview("Active rules") {
+    FannerPreview(.hot) { model in
+        RulesEngineView(viewModel: model, readings: model.windowReadings)
+    }.frame(width: 820, height: 900).allowsHitTesting(false)
+}
+
+#Preview("Response settings") {
+    FannerPreview { model in
+        FanResponseSettingsView(viewModel: model).padding()
+    }.frame(width: 620, height: 550).allowsHitTesting(false)
+}
+
+@available(macOS 14.0, *)
+#Preview("Expanded curve") {
+    @Previewable @State var rule = TriggerRule(ruleType: .curve)
+    @Previewable @State var expanded = true
+    RuleCard(rule: $rule, index: 0, count: 3, isActive: true, currentTemp: 73,
+             isExpanded: $expanded, onMove: { _ in }, onDuplicate: {}, onDelete: {})
+        .padding().frame(width: 680)
+}
+
+#endif

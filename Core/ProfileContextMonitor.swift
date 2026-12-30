@@ -27,7 +27,18 @@ final class ProfileContextMonitor: NSObject, ObservableObject, CLLocationManager
     private var pendingPlace = false
     private var pendingNetwork = false
 
+    #if DEBUG
+    func simulateDeniedAccess() {
+        denied = true
+        simulatesDenial = true
+    }
+    private var simulatesDenial = false
+    #endif
+
     var authorized: Bool {
+        #if DEBUG
+        if simulatesDenial { return false }
+        #endif
         switch manager.authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse: return true
         default: return false
@@ -35,6 +46,9 @@ final class ProfileContextMonitor: NSObject, ObservableObject, CLLocationManager
     }
 
     func request(network: Bool, place: Bool) {
+        #if DEBUG
+        guard !simulatesDenial else { return }
+        #endif
         pendingNetwork = network
         pendingPlace = place
         failed = false
